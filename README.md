@@ -3,11 +3,11 @@
 </p>
 
 <p align="center">
-  <strong>面向企业管理后台的 Go 微服务脚手架，配套 React 管理端。</strong>
+  <strong>面向复杂业务系统的Go 微服务工程</strong>
 </p>
 
 <p align="center">
-  <a href="native/go.mod"><img src="https://img.shields.io/badge/Go-1.26.5-087EA4?logo=go&amp;logoColor=white" alt="Go 1.26.5"></a>
+  <a href="native/go.mod"><img src="https://img.shields.io/badge/Go-1.27.4-087EA4?logo=go&amp;logoColor=white" alt="Go 1.27.4"></a>
   <a href="web/package.json"><img src="https://img.shields.io/badge/React-19-087EA4?logo=react&amp;logoColor=white" alt="React 19"></a>
   <a href="native/docker-compose.yml"><img src="https://img.shields.io/badge/Docker-Compose-2765ED?logo=docker&amp;logoColor=white" alt="Docker Compose"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-0E897D" alt="Apache 2.0"></a>
@@ -21,13 +21,13 @@
   <a href="web/README.md">前端开发</a>
 </p>
 
-## 从两个后台场景看起
+## 核心能力
 
-**撤掉菜单后，手工授予的接口权限还在吗？**<br>
-手工授权会保留。IAM 分开记录两种授权来源，移除菜单时只撤销对应的派生权限。用户能否调用列表接口，由 API 权限决定。能看到哪些人，由角色的数据范围决定。[查看授权测试](native/application/iam/internal/migrations/permission_sources_test.go)
-
-**上传附件后直接关闭表单，文件会一直占用空间吗？**<br>
-临时附件默认保留 24 小时。绑定业务记录后，Resource 会清除过期时间。未绑定的文件到期后由后台任务清理，遇到对象存储故障会在下一轮重试。[查看回收测试](native/application/resource/internal/migrations/attachment_test.go)
+- **身份与权限**　管理用户、组织、角色和登录会话，分别控制菜单可见性、API 访问权限和用户数据范围。
+- **系统管理**　维护数据字典和系统配置，查询登录记录与操作日志。
+- **附件管理**　支持 S3 兼容存储，可将文件绑定到业务记录，自动清理过期的临时附件。
+- **实时推送**　通过 WebSocket 向指定在线用户推送消息，支持跨实例转发。
+- **服务治理**　网关统一接入 HTTP 和 WebSocket，支持服务发现、动态路由和 OpenTelemetry 链路追踪。
 
 ## 快速开始
 
@@ -49,7 +49,7 @@ curl -fsS http://localhost:9009/health/live
 
 以下步骤使用本机数据库。Compose 的 PostgreSQL 只在容器网络内开放，两种启动方式共用网关端口，请先停掉上面的 Compose 服务。
 
-1. 准备 Go 1.26.5、Node.js、pnpm，以及 PostgreSQL 16、Redis 7、RustFS 和 Consul。在 PostgreSQL 中创建 `microservice_kit` 数据库。
+1. 准备 Go 1.27.4、Node.js、pnpm，以及 PostgreSQL 16、Redis 7、RustFS 和 Consul。在 PostgreSQL 中创建 `microservice_kit` 数据库。
 2. 在 `native/` 下执行 `make init-config`，按[配置说明](native/docs/configuration.md)修改各服务的 `conf.dev.yaml`，替换 IAM 的 JWT 密钥。已有配置不会被覆盖。
 3. 在 `native/` 下分别打开终端，每个终端运行一行。IAM、System 和 Resource 启动时自动执行数据库迁移。
 
