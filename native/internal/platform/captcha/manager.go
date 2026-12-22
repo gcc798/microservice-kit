@@ -32,7 +32,7 @@ func (m *CaptchaManager) GetProvider(captchaType CaptchaType) (CaptchaProvider, 
 }
 
 // Generate 生成验证码
-func (m *CaptchaManager) Generate(ctx context.Context, captchaType CaptchaType, params interface{}) (*CaptchaData, error) {
+func (m *CaptchaManager) Generate(ctx context.Context, captchaType CaptchaType, params any) (*CaptchaData, error) {
 	provider, err := m.GetProvider(captchaType)
 	if err != nil {
 		return nil, err
@@ -41,7 +41,7 @@ func (m *CaptchaManager) Generate(ctx context.Context, captchaType CaptchaType, 
 }
 
 // Verify 验证验证码
-func (m *CaptchaManager) Verify(ctx context.Context, captchaType CaptchaType, params interface{}) error {
+func (m *CaptchaManager) Verify(ctx context.Context, captchaType CaptchaType, params any) error {
 	provider, err := m.GetProvider(captchaType)
 	if err != nil {
 		return err

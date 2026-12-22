@@ -79,11 +79,11 @@ func TestAttachmentCleanupRetry(t *testing.T) {
 		return a
 	}
 	bound := upload()
-	in := resource.BindInput{BusinessType: "order", BusinessId: "42"}
+	in := resource.BindInput{BusinessType: "order", BusinessID: "42"}
 	if err := service.BindToBusiness(ctx, bound.ID, in); err != nil {
 		t.Fatal(err)
 	}
-	got, err := service.GetById(ctx, bound.ID)
+	got, err := service.GetByID(ctx, bound.ID)
 	if err != nil || !time.Time(got.ExpireTime).IsZero() {
 		t.Fatalf("绑定后仍有临时期限: %+v %v", got, err)
 	}
@@ -105,7 +105,7 @@ func TestAttachmentCleanupRetry(t *testing.T) {
 	if err := service.Delete(ctx, expired.ID); err != nil || store.deletes != 2 {
 		t.Fatalf("重复删除 %d %v", store.deletes, err)
 	}
-	if _, err := service.GetById(ctx, bound.ID); err != nil {
+	if _, err := service.GetByID(ctx, bound.ID); err != nil {
 		t.Fatal(err)
 	}
 }

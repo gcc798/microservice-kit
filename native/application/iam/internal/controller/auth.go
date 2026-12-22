@@ -9,6 +9,8 @@ import (
 	"github.com/gcc798/microservice-kit/application/iam/internal/response"
 	iamv1 "github.com/gcc798/microservice-kit/internal/api/iam/v1"
 	logging "github.com/gcc798/microservice-kit/internal/logger"
+	apperrors "github.com/gcc798/microservice-kit/internal/utils/errors"
+	"github.com/gcc798/microservice-kit/internal/validator"
 	"github.com/labstack/echo/v5"
 	"go.uber.org/zap"
 )
@@ -29,7 +31,7 @@ func NewAuthController(service iam.AuthService, tokenHeader string, logger loggi
 	return &authController{service: service, tokenHeader: tokenHeader, logger: logger}
 }
 
-// Login godoc
+// Login 校验登录凭据并返回令牌和用户信息。
 //
 //	@Summary		用户登录
 //	@Description	支持密码、邮箱验证码、短信验证码和纯微信登录
@@ -44,20 +46,20 @@ func NewAuthController(service iam.AuthService, tokenHeader string, logger loggi
 func (h *authController) Login(c *echo.Context) {
 	var req request.LoginRequest
 	if err := c.Bind(&req); err != nil {
-		response.BadRequest(c, "参数错误: "+err.Error())
+		response.BadRequest(c, validator.Translate(err))
 		return
 	}
 	req.LoginIP = c.RealIP()
 	req.UserAgent = c.Request().UserAgent()
 	result, err := h.service.Login(c.Request().Context(), &req)
 	if err != nil {
-		response.FailCode(c, response.CodeUnauthorized, err.Error())
+		response.Unauthorized(c, apperrors.UserMessage(err, "登录失败，请检查凭据或稍后重试"))
 		return
 	}
 	response.Success(c, result)
 }
 
-// Logout godoc
+// Logout 撤销当前访问令牌。
 //
 //	@Summary	用户登出
 //	@Tags		认证
@@ -74,7 +76,7 @@ func (h *authController) Logout(c *echo.Context) {
 	response.Success(c, "ok")
 }
 
-// RefreshToken godoc
+// RefreshToken 使用刷新令牌换取新令牌。
 //
 //	@Summary		刷新访问令牌
 //	@Description	Refresh Token 单次使用，刷新后立即轮换
@@ -89,7 +91,7 @@ func (h *authController) Logout(c *echo.Context) {
 func (h *authController) RefreshToken(c *echo.Context) {
 	var req response.RefreshTokenRequest
 	if err := c.Bind(&req); err != nil {
-		response.BadRequest(c, "参数错误: "+err.Error())
+		response.BadRequest(c, validator.Translate(err))
 		return
 	}
 	result, err := h.service.Refresh(c.Request().Context(), &req)

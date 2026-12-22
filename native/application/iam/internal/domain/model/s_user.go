@@ -106,7 +106,7 @@ func (u *User) FindConflicts(db *gorm.DB, username, phone, email string) ([]User
 	query := db.Model(&User{})
 
 	conditions := make([]string, 0, 3)
-	args := make([]interface{}, 0, 3)
+	args := make([]any, 0, 3)
 
 	if username != "" {
 		conditions = append(conditions, "user_name = ?")
@@ -141,7 +141,7 @@ func (u *User) FindConflictsExcludingSelf(db *gorm.DB, userId int64, username, p
 	query := db.Model(&User{}).Where("id != ?", userId)
 
 	conditions := make([]string, 0, 3)
-	args := make([]interface{}, 0, 3)
+	args := make([]any, 0, 3)
 
 	if username != "" {
 		conditions = append(conditions, "user_name = ?")
@@ -180,7 +180,7 @@ func (u *User) FindByID(db *gorm.DB, userId int64) (*User, error) {
 }
 
 // Update 更新用户信息
-func (u *User) Update(db *gorm.DB, userId int64, updates map[string]interface{}) error {
+func (u *User) Update(db *gorm.DB, userId int64, updates map[string]any) error {
 	return db.Model(&User{}).Where("id = ?", userId).Updates(updates).Error
 }
 

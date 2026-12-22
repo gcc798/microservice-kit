@@ -6,8 +6,8 @@ import (
 	system "github.com/gcc798/microservice-kit/application/system/internal/domain"
 	"github.com/gcc798/microservice-kit/application/system/internal/request"
 	"github.com/gcc798/microservice-kit/application/system/internal/response"
-	logging "github.com/gcc798/microservice-kit/internal/logger"
 	_ "github.com/gcc798/microservice-kit/internal/utils/pagination"
+	"github.com/gcc798/microservice-kit/internal/validator"
 	"github.com/labstack/echo/v5"
 	"gorm.io/gorm"
 )
@@ -18,7 +18,7 @@ type DictController interface {
 	UpdateDict(ctx *echo.Context)      // 更新字典
 	DeleteDict(ctx *echo.Context)      // 删除字典
 	BatchDeleteDict(ctx *echo.Context) // 批量删除字典
-	GetDictById(ctx *echo.Context)     // 根据ID查询字典
+	GetDictByID(ctx *echo.Context)     // 根据ID查询字典
 	PageDict(ctx *echo.Context)        // 分页查询字典列表
 	GetDictByType(ctx *echo.Context)   // 根据类型获取字典列表
 	GetDictLabel(ctx *echo.Context)    // 根据类型和键值获取标签
@@ -28,9 +28,9 @@ type dictController struct {
 	dictService system.DictService
 }
 
-// NewDictController 创建组件实例。
-func NewDictController(db *gorm.DB, logger logging.Logger) DictController {
-	return &dictController{dictService: system.NewDictService(db, logger)}
+// NewDictController 创建字典树管理处理器。
+func NewDictController(db *gorm.DB) DictController {
+	return &dictController{dictService: system.NewDictService(db)}
 }
 
 // CreateDict 创建字典
@@ -49,12 +49,12 @@ func NewDictController(db *gorm.DB, logger logging.Logger) DictController {
 func (c *dictController) CreateDict(ctx *echo.Context) {
 	var req request.CreateDictRequest
 	if err := ctx.Bind(&req); err != nil {
-		response.BadRequest(ctx, "请求参数错误: "+err.Error())
+		response.BadRequest(ctx, validator.Translate(err))
 		return
 	}
 
 	if err := c.dictService.Create(ctx.Request().Context(), &req); err != nil {
-		response.Fail(ctx, err.Error())
+		response.Error(ctx, err)
 		return
 	}
 
@@ -85,13 +85,13 @@ func (c *dictController) UpdateDict(ctx *echo.Context) {
 
 	var req request.UpdateDictRequest
 	if err := ctx.Bind(&req); err != nil {
-		response.BadRequest(ctx, "请求参数错误: "+err.Error())
+		response.BadRequest(ctx, validator.Translate(err))
 		return
 	}
 	req.ID = id
 
 	if err := c.dictService.Update(ctx.Request().Context(), &req); err != nil {
-		response.Fail(ctx, err.Error())
+		response.Error(ctx, err)
 		return
 	}
 
@@ -120,7 +120,7 @@ func (c *dictController) DeleteDict(ctx *echo.Context) {
 	}
 
 	if err := c.dictService.Delete(ctx.Request().Context(), id); err != nil {
-		response.Fail(ctx, err.Error())
+		response.Error(ctx, err)
 		return
 	}
 
@@ -143,19 +143,19 @@ func (c *dictController) DeleteDict(ctx *echo.Context) {
 func (c *dictController) BatchDeleteDict(ctx *echo.Context) {
 	var req request.BatchDeleteDictRequest
 	if err := ctx.Bind(&req); err != nil {
-		response.BadRequest(ctx, "请求参数错误: "+err.Error())
+		response.BadRequest(ctx, validator.Translate(err))
 		return
 	}
 
 	if err := c.dictService.BatchDelete(ctx.Request().Context(), req.IDs); err != nil {
-		response.Fail(ctx, err.Error())
+		response.Error(ctx, err)
 		return
 	}
 
 	response.SuccessWithMsg(ctx, "批量删除字典成功", nil)
 }
 
-// GetDictById 根据ID查询字典
+// GetDictByID 根据ID查询字典
 //
 //	@Summary		根据ID查询字典
 //	@Description	根据字典ID查询字典详情
@@ -168,7 +168,7 @@ func (c *dictController) BatchDeleteDict(ctx *echo.Context) {
 //	@Failure		500	{object}	response.Response									"服务器内部错误"
 //	@Router			/api/v1/dict/{id} [get]
 //	@Security		Bearer
-func (c *dictController) GetDictById(ctx *echo.Context) {
+func (c *dictController) GetDictByID(ctx *echo.Context) {
 	idStr := ctx.Param("id")
 	id, err := strconv.ParseInt(idStr, 10, 64)
 	if err != nil {
@@ -176,9 +176,9 @@ func (c *dictController) GetDictById(ctx *echo.Context) {
 		return
 	}
 
-	dict, err := c.dictService.GetById(ctx.Request().Context(), id)
+	dict, err := c.dictService.GetByID(ctx.Request().Context(), id)
 	if err != nil {
-		response.Fail(ctx, err.Error())
+		response.Error(ctx, err)
 		return
 	}
 
@@ -201,13 +201,13 @@ func (c *dictController) GetDictById(ctx *echo.Context) {
 func (c *dictController) PageDict(ctx *echo.Context) {
 	var req request.PageDictRequest
 	if err := ctx.Bind(&req); err != nil {
-		response.BadRequest(ctx, "请求参数错误: "+err.Error())
+		response.BadRequest(ctx, validator.Translate(err))
 		return
 	}
 
 	page, err := c.dictService.Page(ctx.Request().Context(), &req)
 	if err != nil {
-		response.Fail(ctx, err.Error())
+		response.Error(ctx, err)
 		return
 	}
 
@@ -230,16 +230,16 @@ func (c *dictController) PageDict(ctx *echo.Context) {
 func (c *dictController) GetDictByType(ctx *echo.Context) {
 	var req request.GetDictByTypeRequest
 	if err := ctx.Bind(&req); err != nil {
-		response.BadRequest(ctx, "请求参数错误: "+err.Error())
+		response.BadRequest(ctx, validator.Translate(err))
 		return
 	}
 
 	var dicts []response.DictDataResponse
 
-	if req.ParentId != nil {
-		dictList, err := c.dictService.GetByTypeAndParent(ctx.Request().Context(), req.DictType, *req.ParentId)
+	if req.ParentID != nil {
+		dictList, err := c.dictService.GetByTypeAndParent(ctx.Request().Context(), req.DictType, *req.ParentID)
 		if err != nil {
-			response.Fail(ctx, err.Error())
+			response.Error(ctx, err)
 			return
 		}
 		for _, dict := range dictList {
@@ -248,7 +248,7 @@ func (c *dictController) GetDictByType(ctx *echo.Context) {
 	} else {
 		dictList, err := c.dictService.GetByType(ctx.Request().Context(), req.DictType)
 		if err != nil {
-			response.Fail(ctx, err.Error())
+			response.Error(ctx, err)
 			return
 		}
 		for _, dict := range dictList {
@@ -283,7 +283,7 @@ func (c *dictController) GetDictLabel(ctx *echo.Context) {
 
 	label, err := c.dictService.GetDictLabel(ctx.Request().Context(), dictType, dictValue)
 	if err != nil {
-		response.Fail(ctx, err.Error())
+		response.Error(ctx, err)
 		return
 	}
 

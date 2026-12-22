@@ -23,13 +23,13 @@ type UserService interface {
 	Update(ctx context.Context, req *UpdateUserRequest) error
 
 	// Delete 删除单个用户
-	Delete(ctx context.Context, actorID int64, userId int64) error
+	Delete(ctx context.Context, actorID int64, userID int64) error
 
 	// BatchDelete 批量删除用户
-	BatchDelete(ctx context.Context, actorID int64, userIds []int64) error
+	BatchDelete(ctx context.Context, actorID int64, userIDs []int64) error
 
-	// GetById 根据ID查询用户
-	GetById(ctx context.Context, actorID int64, userId int64) (*model.User, error)
+	// GetByID 根据ID查询用户
+	GetByID(ctx context.Context, actorID int64, userID int64) (*model.User, error)
 
 	// Page 分页查询用户列表
 	Page(ctx context.Context, actorID int64, pageNum, pageSize int, username, phonenumber string, status int32) (*pagination.Page[model.User], error)
@@ -38,10 +38,10 @@ type UserService interface {
 	BatchImport(ctx context.Context, req *BatchImportUsersRequest) (successCount int, failCount int, errors []string, err error)
 
 	// ResetPassword 重置用户密码
-	ResetPassword(ctx context.Context, actorID int64, userId int64, newPassword string) error
+	ResetPassword(ctx context.Context, actorID int64, userID int64, newPassword string) error
 
 	// ChangePassword 用户修改密码
-	ChangePassword(ctx context.Context, userId int64, oldPassword, newPassword string) error
+	ChangePassword(ctx context.Context, userID int64, oldPassword, newPassword string) error
 }
 
 type userService struct {
@@ -62,7 +62,6 @@ func (s *userService) Create(ctx context.Context, req *CreateUserRequest) error 
 	// 一次查询检查所有冲突（用户名、手机号、邮箱）
 	conflicts, err := (&model.User{}).FindConflicts(s.db.WithContext(ctx), req.UserName, req.Phonenumber, req.Email)
 	if err != nil {
-		s.logger.Error("检查冲突失败", zap.Error(err))
 		return fmt.Errorf("检查冲突失败: %w", err)
 	}
 
@@ -84,7 +83,6 @@ func (s *userService) Create(ctx context.Context, req *CreateUserRequest) error 
 	if req.Password != "" {
 		hashed, err := utils.HashPassword(req.Password)
 		if err != nil {
-			s.logger.Error("密码加密失败", zap.Error(err))
 			return fmt.Errorf("密码加密失败: %w", err)
 		}
 		hashedPassword = hashed
@@ -114,7 +112,6 @@ func (s *userService) Create(ctx context.Context, req *CreateUserRequest) error 
 		}
 		return tx.Create(user).Error
 	}); err != nil {
-		s.logger.Error("创建用户失败", zap.Error(err))
 		return fmt.Errorf("创建用户失败: %w", err)
 	}
 
@@ -125,21 +122,19 @@ func (s *userService) Create(ctx context.Context, req *CreateUserRequest) error 
 // Update 更新用户
 func (s *userService) Update(ctx context.Context, req *UpdateUserRequest) error {
 	// 检查用户是否存在
-	existingUser, err := (&model.User{}).FindByID(scopedUsers(s.db.WithContext(ctx), req.UpdateBy), req.UserId)
+	existingUser, err := (&model.User{}).FindByID(scopedUsers(s.db.WithContext(ctx), req.UpdateBy), req.UserID)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return apperrors.NewBusiness(apperrors.CodeUserNotFound, "用户不存在")
 		}
-		s.logger.Error("查询用户失败", zap.Error(err))
 		return apperrors.NewInfrastructure(apperrors.CodeDatabaseError, "数据库查询失败", err)
 	}
 
 	// 一次查询检查所有冲突（排除自己）
 	conflicts, err := (&model.User{}).FindConflictsExcludingSelf(
-		s.db.WithContext(ctx), req.UserId, req.UserName, req.Phonenumber, req.Email,
+		s.db.WithContext(ctx), req.UserID, req.UserName, req.Phonenumber, req.Email,
 	)
 	if err != nil {
-		s.logger.Error("检查冲突失败", zap.Error(err))
 		return fmt.Errorf("检查冲突失败: %w", err)
 	}
 
@@ -157,7 +152,7 @@ func (s *userService) Update(ctx context.Context, req *UpdateUserRequest) error 
 	}
 
 	// 构建更新数据
-	updates := map[string]interface{}{
+	updates := map[string]any{
 		"user_name":   req.UserName,
 		"nick_name":   req.NickName,
 		"user_type":   req.UserType,
@@ -181,7 +176,7 @@ func (s *userService) Update(ctx context.Context, req *UpdateUserRequest) error 
 			}
 			updates["org_id"] = *req.OrgID
 		}
-		result := scopedUsers(tx, req.UpdateBy).Where("id=?", req.UserId).Updates(updates)
+		result := scopedUsers(tx, req.UpdateBy).Where("id=?", req.UserID).Updates(updates)
 		if result.Error != nil {
 			return result.Error
 		}
@@ -190,43 +185,41 @@ func (s *userService) Update(ctx context.Context, req *UpdateUserRequest) error 
 		}
 		return nil
 	}); err != nil {
-		s.logger.Error("更新用户失败", zap.Error(err))
 		return fmt.Errorf("更新用户失败: %w", err)
 	}
 
-	s.logger.Info("更新用户成功", zap.Int64("userId", req.UserId))
+	s.logger.Info("更新用户成功", zap.Int64("userId", req.UserID))
 	return nil
 }
 
 // Delete 删除单个用户
-func (s *userService) Delete(ctx context.Context, actorID int64, userId int64) error {
-	return s.BatchDelete(ctx, actorID, []int64{userId})
+func (s *userService) Delete(ctx context.Context, actorID int64, userID int64) error {
+	return s.BatchDelete(ctx, actorID, []int64{userID})
 }
 
 // BatchDelete 批量删除用户
-func (s *userService) BatchDelete(ctx context.Context, actorID int64, userIds []int64) error {
-	if len(userIds) == 0 {
-		return fmt.Errorf("用户ID列表不能为空")
+func (s *userService) BatchDelete(ctx context.Context, actorID int64, userIDs []int64) error {
+	if len(userIDs) == 0 {
+		return apperrors.NewBusiness(apperrors.CodeBadRequest, "用户ID列表不能为空")
 	}
 
 	var rowsAffected int64
 	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		userIds = uniqueInt64(userIds)
-		if err := lockVisibleUsers(tx, actorID, userIds); err != nil {
+		userIDs = uniqueInt64(userIDs)
+		if err := lockVisibleUsers(tx, actorID, userIDs); err != nil {
 			return err
 		}
-		if err := tx.Where("user_id IN ?", userIds).Delete(&model.MUserRole{}).Error; err != nil {
+		if err := tx.Where("user_id IN ?", userIDs).Delete(&model.MUserRole{}).Error; err != nil {
 			return fmt.Errorf("删除用户角色关联失败: %w", err)
 		}
-		if err := tx.Where("user_id IN ?", userIds).Delete(&model.MUserApiPermission{}).Error; err != nil {
+		if err := tx.Where("user_id IN ?", userIDs).Delete(&model.MUserApiPermission{}).Error; err != nil {
 			return fmt.Errorf("删除用户 API 权限关联失败: %w", err)
 		}
 		var err error
-		rowsAffected, err = (&model.User{}).BatchDelete(tx, userIds)
+		rowsAffected, err = (&model.User{}).BatchDelete(tx, userIDs)
 		return err
 	})
 	if err != nil {
-		s.logger.Error("批量删除用户失败", zap.Error(err))
 		return fmt.Errorf("批量删除用户失败: %w", err)
 	}
 
@@ -234,14 +227,13 @@ func (s *userService) BatchDelete(ctx context.Context, actorID int64, userIds []
 	return nil
 }
 
-// GetById 根据ID查询用户
-func (s *userService) GetById(ctx context.Context, actorID int64, userId int64) (*model.User, error) {
-	user, err := (&model.User{}).FindByID(scopedUsers(s.db.WithContext(ctx), actorID), userId)
+// GetByID 根据ID查询用户
+func (s *userService) GetByID(ctx context.Context, actorID int64, userID int64) (*model.User, error) {
+	user, err := (&model.User{}).FindByID(scopedUsers(s.db.WithContext(ctx), actorID), userID)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, apperrors.NewBusiness(apperrors.CodeUserNotFound, "用户不存在")
 		}
-		s.logger.Error("查询用户失败", zap.Error(err))
 		return nil, apperrors.NewInfrastructure(apperrors.CodeDatabaseError, "数据库查询失败", err)
 	}
 
@@ -274,7 +266,6 @@ func (s *userService) Page(ctx context.Context, actorID int64, pageNum, pageSize
 	// 使用 Paginator 进行分页
 	page, err := pagination.New[model.User](query, pageQuery).Find()
 	if err != nil {
-		s.logger.Error("分页查询用户列表失败", zap.Error(err))
 		return nil, fmt.Errorf("分页查询用户列表失败: %w", err)
 	}
 
@@ -289,7 +280,7 @@ func (s *userService) Page(ctx context.Context, actorID int64, pageNum, pageSize
 // BatchImport 批量导入用户
 func (s *userService) BatchImport(ctx context.Context, req *BatchImportUsersRequest) (int, int, []string, error) {
 	if len(req.Users) == 0 {
-		return 0, 0, nil, fmt.Errorf("导入用户列表不能为空")
+		return 0, 0, nil, apperrors.NewBusiness(apperrors.CodeBadRequest, "导入用户列表不能为空")
 	}
 
 	successCount := 0
@@ -300,7 +291,7 @@ func (s *userService) BatchImport(ctx context.Context, req *BatchImportUsersRequ
 	for i, userReq := range req.Users {
 		if err := s.Create(ctx, &userReq); err != nil {
 			failCount++
-			errors = append(errors, fmt.Sprintf("第%d行: %s", i+1, err.Error()))
+			errors = append(errors, fmt.Sprintf("第%d行: %s", i+1, apperrors.UserMessage(err, "导入失败")))
 			continue
 		}
 		successCount++
@@ -314,65 +305,59 @@ func (s *userService) BatchImport(ctx context.Context, req *BatchImportUsersRequ
 }
 
 // ResetPassword 重置用户密码
-func (s *userService) ResetPassword(ctx context.Context, actorID int64, userId int64, newPassword string) error {
+func (s *userService) ResetPassword(ctx context.Context, actorID int64, userID int64, newPassword string) error {
 	// 检查用户是否存在
-	user, err := (&model.User{}).FindByID(scopedUsers(s.db.WithContext(ctx), actorID), userId)
+	user, err := (&model.User{}).FindByID(scopedUsers(s.db.WithContext(ctx), actorID), userID)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return apperrors.NewBusiness(apperrors.CodeUserNotFound, "用户不存在")
 		}
-		s.logger.Error("查询用户失败", zap.Error(err))
 		return apperrors.NewInfrastructure(apperrors.CodeDatabaseError, "数据库查询失败", err)
 	}
 
 	// 加密新密码
 	hashedPassword, err := utils.HashPassword(newPassword)
 	if err != nil {
-		s.logger.Error("密码加密失败", zap.Error(err))
 		return fmt.Errorf("密码加密失败: %w", err)
 	}
 
 	// 调用模型层的更新密码方法
-	if err := user.UpdatePassword(scopedUsers(s.db.WithContext(ctx), actorID), userId, hashedPassword); err != nil {
-		s.logger.Error("重置密码失败", zap.Error(err))
+	if err := user.UpdatePassword(scopedUsers(s.db.WithContext(ctx), actorID), userID, hashedPassword); err != nil {
 		return fmt.Errorf("重置密码失败: %w", err)
 	}
 
-	s.logger.Info("重置密码成功", zap.Int64("userId", userId))
+	s.logger.Info("重置密码成功", zap.Int64("userId", userID))
 	return nil
 }
 
 // ChangePassword 用户修改密码
-func (s *userService) ChangePassword(ctx context.Context, userId int64, oldPassword, newPassword string) error {
+func (s *userService) ChangePassword(ctx context.Context, userID int64, oldPassword, newPassword string) error {
 	// 1. 检查用户是否存在
-	user, err := (&model.User{}).FindByID(s.db, userId)
+	user, err := (&model.User{}).FindByID(s.db.WithContext(ctx), userID)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return apperrors.NewBusiness(apperrors.CodeUserNotFound, "用户不存在")
 		}
-		s.logger.Error("查询用户失败", zap.Error(err))
 		return apperrors.NewInfrastructure(apperrors.CodeDatabaseError, "数据库查询失败", err)
 	}
 
 	// 2. 验证旧密码
 	if err := utils.VerifyPassword(user.Password, oldPassword); err != nil {
-		s.logger.Warn("旧密码验证失败", zap.Int64("userId", userId))
+		s.logger.Warn("旧密码验证失败", zap.Int64("userId", userID))
 		return apperrors.NewBusiness(apperrors.CodeInvalidPassword, "旧密码不正确")
 	}
 
 	// 3. 加密新密码
 	hashedPassword, err := utils.HashPassword(newPassword)
 	if err != nil {
-		s.logger.Error("密码加密失败", zap.Error(err))
 		return fmt.Errorf("密码加密失败: %w", err)
 	}
 
 	// 4. 更新密码
-	if err := user.UpdatePassword(s.db.WithContext(ctx).Where("password = ?", user.Password), userId, hashedPassword); err != nil {
-		s.logger.Error("修改密码失败", zap.Error(err))
+	if err := user.UpdatePassword(s.db.WithContext(ctx).Where("password = ?", user.Password), userID, hashedPassword); err != nil {
 		return fmt.Errorf("修改密码失败: %w", err)
 	}
 
-	s.logger.Info("修改密码成功", zap.Int64("userId", userId))
+	s.logger.Info("修改密码成功", zap.Int64("userId", userID))
 	return nil
 }

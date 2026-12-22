@@ -87,8 +87,8 @@ func (r *Role) IsActiveRole() bool {
 	return r.Status == 0
 }
 
-// FindByUserId 根据用户ID查询角色列表
-func (r *Role) FindByUserId(db *gorm.DB, userId int64) ([]Role, error) {
+// FindByUserID 根据用户ID查询角色列表
+func (r *Role) FindByUserID(db *gorm.DB, userId int64) ([]Role, error) {
 	var roles []Role
 	err := db.Table("s_role r").
 		Joins("INNER JOIN m_user_role ur ON r.id = ur.role_id").

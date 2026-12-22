@@ -9,7 +9,7 @@ import (
 
 // registerDictRoutes 注册字典管理路由
 func registerDictRoutes(r *httpx.Router, ctx *RouterContext) {
-	dictController := controller.NewDictController(ctx.DB, ctx.Logger)
+	dictController := controller.NewDictController(ctx.DB)
 
 	// API v1 路由组
 	v1 := r.Group("/api/v1")
@@ -28,7 +28,7 @@ func registerDictRoutes(r *httpx.Router, ctx *RouterContext) {
 
 			// 字典更新和删除（带参数的路由放在最后）
 			dict.PUT("/:id", middleware.Permission(ctx.PermissionService, constants.ResourceDictUpdate, "write"), dictController.UpdateDict)    // 更新字典
-			dict.GET("/:id", middleware.Permission(ctx.PermissionService, constants.ResourceDictRead, "read"), dictController.GetDictById)      // 根据ID查询字典
+			dict.GET("/:id", middleware.Permission(ctx.PermissionService, constants.ResourceDictRead, "read"), dictController.GetDictByID)      // 根据ID查询字典
 			dict.DELETE("/:id", middleware.Permission(ctx.PermissionService, constants.ResourceDictDelete, "write"), dictController.DeleteDict) // 删除字典
 		}
 	}

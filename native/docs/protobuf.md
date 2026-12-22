@@ -41,7 +41,7 @@ make proto
 make proto-check
 ```
 
-生成器使用本机的 `protoc`、`protoc-gen-go` 和 `protoc-gen-go-grpc`。新增 Proto 文件时必须同步更新 `native/Makefile` 的生成目标。
+`make proto` 使用本机的 `protoc`、`protoc-gen-go` 和 `protoc-gen-go-grpc`，再用 `gofmt` 将 gRPC 存根的空接口统一为 `any`。`make proto-check` 在临时目录中执行相同流程。新增 Proto 文件时必须同步更新 `native/Makefile` 的生成目标。
 
 ## 服务端注册
 

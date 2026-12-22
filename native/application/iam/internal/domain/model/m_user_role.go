@@ -8,8 +8,8 @@ import (
 // MUserRole 用户角色关联表（映射表）
 type MUserRole struct {
 	Id          int64           `gorm:"column:id;type:bigint;primaryKey;autoIncrement:false" autogen:"int64" json:"id"` // 使用分布式ID
-	UserId      int64           `gorm:"column:user_id;type:bigint;not null;uniqueIndex:idx_user_role" json:"userId"`    // 用户ID
-	RoleId      int64           `gorm:"column:role_id;type:bigint;not null;uniqueIndex:idx_user_role" json:"roleId"`    // 角色ID
+	UserID      int64           `gorm:"column:user_id;type:bigint;not null;uniqueIndex:idx_user_role" json:"userId"`    // 用户ID
+	RoleID      int64           `gorm:"column:role_id;type:bigint;not null;uniqueIndex:idx_user_role" json:"roleId"`    // 角色ID
 	CreateBy    int64           `gorm:"column:create_by;type:bigint" json:"createBy"`                                   // 创建人
 	UpdateBy    int64           `gorm:"column:update_by;type:bigint" json:"updateBy"`                                   // 更新人
 	CreatedTime utils.LocalTime `gorm:"column:created_time;type:timestamptz;autoCreateTime" json:"createdTime"`
@@ -19,8 +19,8 @@ type MUserRole struct {
 // TableName 返回数据库表名。
 func (*MUserRole) TableName() string { return "m_user_role" }
 
-// FindByUserId 根据用户ID查询角色关联
-func (m *MUserRole) FindByUserId(db *gorm.DB, userId int64) ([]MUserRole, error) {
+// FindByUserID 根据用户ID查询角色关联
+func (m *MUserRole) FindByUserID(db *gorm.DB, userId int64) ([]MUserRole, error) {
 	var userRoles []MUserRole
 	err := db.Where("user_id = ?", userId).Find(&userRoles).Error
 	return userRoles, err

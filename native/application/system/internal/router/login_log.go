@@ -31,7 +31,7 @@ func registerLoginLogRoutes(r *httpx.Router, ctx *RouterContext) {
 
 			// 更新、查询和删除登录日志 - 需要 login_log.update/read/delete 权限（带参数的路由放在最后）
 			loginLog.PUT("/:id", middleware.Permission(ctx.PermissionService, constants.ResourceLoginLogUpdate, "write"), loginLogController.UpdateLoginLog)
-			loginLog.GET("/:id", middleware.Permission(ctx.PermissionService, constants.ResourceLoginLogRead, "read"), loginLogController.GetLoginLogById)
+			loginLog.GET("/:id", middleware.Permission(ctx.PermissionService, constants.ResourceLoginLogRead, "read"), loginLogController.GetLoginLogByID)
 			loginLog.DELETE("/:id", middleware.Permission(ctx.PermissionService, constants.ResourceLoginLogDelete, "write"), loginLogController.DeleteLoginLog)
 		}
 	}

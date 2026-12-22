@@ -38,7 +38,7 @@ func registerOrgRoutes(r *httpx.Router, ctx *RouterContext) {
 		// 组织查询（带参数的路由放在最后）
 		orgs.GET("/:id",
 			middleware.Permission(ctx.PermissionService, constants.ResourceOrgRead, "read"),
-			ctx.Org.GetById) // 根据ID查询组织
+			ctx.Org.GetByID) // 根据ID查询组织
 
 		// 组织删除（带参数的路由放在最后）
 		orgs.DELETE("/:id",

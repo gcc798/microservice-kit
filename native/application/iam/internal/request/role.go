@@ -12,7 +12,7 @@ import (
 // Int64ID 兼容前端雪花 ID 字符串与数字两种 JSON 传参形式。
 type Int64ID int64
 
-// UnmarshalJSON 执行业务逻辑。
+// UnmarshalJSON 读取数字或十进制字符串形式的 ID。
 func (id *Int64ID) UnmarshalJSON(data []byte) error {
 	raw := strings.TrimSpace(string(data))
 	if raw == "" || raw == "null" {
@@ -62,7 +62,7 @@ type CreateRoleRequest struct {
 
 // UpdateRoleRequest 更新角色请求
 type UpdateRoleRequest struct {
-	RoleId    int64  `json:"roleId" binding:"required" msg:"角色ID不能为空" example:"1"`       // 角色ID
+	RoleID    int64  `json:"roleId" binding:"required" msg:"角色ID不能为空" example:"1"`       // 角色ID
 	RoleName  string `json:"roleName" binding:"required" msg:"角色名称不能为空" example:"用户管理员"` // 角色名称
 	Sort      int64  `json:"sort" example:"1"`                                           // 显示顺序
 	Status    int32  `json:"status" example:"0"`                                         // 状态：0正常 1停用
@@ -72,16 +72,16 @@ type UpdateRoleRequest struct {
 
 // AssignRoleToUserRequest 为用户分配角色请求
 type AssignRoleToUserRequest struct {
-	UserId Int64ID `json:"userId" binding:"required" msg:"用户ID不能为空" example:"1001"` // 用户ID
-	RoleId Int64ID `json:"roleId" binding:"required" msg:"角色ID不能为空" example:"1"`    // 角色ID
+	UserID Int64ID `json:"userId" binding:"required" msg:"用户ID不能为空" example:"1001"` // 用户ID
+	RoleID Int64ID `json:"roleId" binding:"required" msg:"角色ID不能为空" example:"1"`    // 角色ID
 }
 
 // BatchRoleUsersRequest 批量调整角色用户请求
 type BatchRoleUsersRequest struct {
-	UserIds []Int64ID `json:"userIds" binding:"required" msg:"用户ID不能为空" example:"1001,1002"` // 用户ID列表
+	UserIDs []Int64ID `json:"userIds" binding:"required" msg:"用户ID不能为空" example:"1001,1002"` // 用户ID列表
 }
 
 // AssignRoleMenusRequest 分配角色菜单请求
 type AssignRoleMenusRequest struct {
-	MenuIds []Int64ID `json:"menuIds" msg:"菜单ID列表" example:"1001,1002"` // 菜单ID列表
+	MenuIDs []Int64ID `json:"menuIds" msg:"菜单ID列表" example:"1001,1002"` // 菜单ID列表
 }

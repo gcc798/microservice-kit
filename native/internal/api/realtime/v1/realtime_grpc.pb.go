@@ -92,7 +92,7 @@ func RegisterRealtimeServiceServer(s grpc.ServiceRegistrar, srv RealtimeServiceS
 	s.RegisterService(&RealtimeService_ServiceDesc, srv)
 }
 
-func _RealtimeService_PublishToUsers_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+func _RealtimeService_PublishToUsers_Handler(srv any, ctx context.Context, dec func(any) error, interceptor grpc.UnaryServerInterceptor) (any, error) {
 	in := new(PublishToUsersRequest)
 	if err := dec(in); err != nil {
 		return nil, err
@@ -104,7 +104,7 @@ func _RealtimeService_PublishToUsers_Handler(srv interface{}, ctx context.Contex
 		Server:     srv,
 		FullMethod: RealtimeService_PublishToUsers_FullMethodName,
 	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+	handler := func(ctx context.Context, req any) (any, error) {
 		return srv.(RealtimeServiceServer).PublishToUsers(ctx, req.(*PublishToUsersRequest))
 	}
 	return interceptor(ctx, in, info, handler)

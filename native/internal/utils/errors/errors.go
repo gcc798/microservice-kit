@@ -1,6 +1,7 @@
 package errors
 
 import (
+	"errors"
 	"fmt"
 	"net/http"
 )
@@ -68,11 +69,11 @@ const (
 
 // AppError 结构化业务错误
 type AppError struct {
-	Type    ErrorType   `json:"-"`                 // 错误类型（不暴露给前端）
-	Code    ErrorCode   `json:"code"`              // 业务错误码
-	Message string      `json:"message"`           // 错误描述（面向用户）
-	RawErr  error       `json:"-"`                 // 原始错误（不暴露给前端）
-	Details interface{} `json:"details,omitempty"` // 错误详情
+	Type    ErrorType `json:"-"`                 // 错误类型（不暴露给前端）
+	Code    ErrorCode `json:"code"`              // 业务错误码
+	Message string    `json:"message"`           // 错误描述（面向用户）
+	RawErr  error     `json:"-"`                 // 原始错误（不暴露给前端）
+	Details any       `json:"details,omitempty"` // 错误详情
 }
 
 func (e *AppError) Error() string {
@@ -202,4 +203,13 @@ func (e *AppError) GetUserMessage() string {
 	}
 
 	return "系统繁忙，请稍后重试"
+}
+
+// UserMessage 为批量操作和审计记录提取可展示的业务提示，未知错误不暴露底层原因。
+func UserMessage(err error, fallback string) string {
+	var appErr *AppError
+	if errors.As(err, &appErr) && appErr != nil && appErr.IsBusiness() {
+		return appErr.Message
+	}
+	return fallback
 }

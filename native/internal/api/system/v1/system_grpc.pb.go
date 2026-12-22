@@ -110,7 +110,7 @@ func RegisterSystemServiceServer(s grpc.ServiceRegistrar, srv SystemServiceServe
 	s.RegisterService(&SystemService_ServiceDesc, srv)
 }
 
-func _SystemService_RecordLogin_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+func _SystemService_RecordLogin_Handler(srv any, ctx context.Context, dec func(any) error, interceptor grpc.UnaryServerInterceptor) (any, error) {
 	in := new(RecordLoginRequest)
 	if err := dec(in); err != nil {
 		return nil, err
@@ -122,13 +122,13 @@ func _SystemService_RecordLogin_Handler(srv interface{}, ctx context.Context, de
 		Server:     srv,
 		FullMethod: SystemService_RecordLogin_FullMethodName,
 	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+	handler := func(ctx context.Context, req any) (any, error) {
 		return srv.(SystemServiceServer).RecordLogin(ctx, req.(*RecordLoginRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
 
-func _SystemService_RecordOperations_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+func _SystemService_RecordOperations_Handler(srv any, ctx context.Context, dec func(any) error, interceptor grpc.UnaryServerInterceptor) (any, error) {
 	in := new(RecordOperationsRequest)
 	if err := dec(in); err != nil {
 		return nil, err
@@ -140,7 +140,7 @@ func _SystemService_RecordOperations_Handler(srv interface{}, ctx context.Contex
 		Server:     srv,
 		FullMethod: SystemService_RecordOperations_FullMethodName,
 	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+	handler := func(ctx context.Context, req any) (any, error) {
 		return srv.(SystemServiceServer).RecordOperations(ctx, req.(*RecordOperationsRequest))
 	}
 	return interceptor(ctx, in, info, handler)

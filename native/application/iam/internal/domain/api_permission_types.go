@@ -2,7 +2,7 @@ package iam
 
 // ApiPermissionSaveRequest 保存 API 权限节点。
 type ApiPermissionSaveRequest struct {
-	ParentId int64  `json:"parentId"`
+	ParentID int64  `json:"parentId"`
 	Module   string `json:"module" binding:"required,max=64"`
 	Code     string `json:"code" binding:"required,max=128"`
 	Name     string `json:"name" binding:"required,max=64"`
@@ -17,5 +17,5 @@ type ApiPermissionSaveRequest struct {
 
 // ApiPermissionAssignRequest 授权 API 权限。
 type ApiPermissionAssignRequest struct {
-	PermissionIds []int64 `json:"permissionIds"`
+	PermissionIDs []int64 `json:"permissionIds"`
 }

@@ -6,6 +6,7 @@ import (
 	iam "github.com/gcc798/microservice-kit/application/iam/internal/domain"
 	"github.com/gcc798/microservice-kit/application/iam/internal/response"
 	"github.com/gcc798/microservice-kit/internal/platform/captcha"
+	"github.com/gcc798/microservice-kit/internal/validator"
 	"github.com/labstack/echo/v5"
 )
 
@@ -37,7 +38,7 @@ func NewCaptchaController(captchaService iam.CaptchaService, smsSender interface
 func (c *CaptchaController) GenerateImageCaptcha(ctx *echo.Context) {
 	data, err := c.captchaService.Generate(ctx.Request().Context(), captcha.CaptchaTypeImage, "")
 	if err != nil {
-		response.Fail(ctx, err.Error())
+		response.Error(ctx, err)
 		return
 	}
 	response.Success(ctx, data)
@@ -59,19 +60,19 @@ type SendSMSCaptchaRequest struct {
 func (c *CaptchaController) SendSMSCaptcha(ctx *echo.Context) {
 	var req SendSMSCaptchaRequest
 	if err := ctx.Bind(&req); err != nil {
-		response.BadRequest(ctx, err.Error())
+		response.BadRequest(ctx, validator.Translate(err))
 		return
 	}
 
 	data, err := c.captchaService.Generate(ctx.Request().Context(), captcha.CaptchaTypeSMS, req.Phone)
 	if err != nil {
-		response.Fail(ctx, err.Error())
+		response.Error(ctx, err)
 		return
 	}
 	response.Success(ctx, data)
 }
 
-// ResourceSMSCode 执行业务逻辑。
+// ResourceSMSCode 向指定手机号发送验证码。
 //
 //	@Summary 发送短信验证码
 //	@Tags 验证码
@@ -93,7 +94,7 @@ func (c *CaptchaController) ResourceSMSCode(ctx *echo.Context) {
 		return
 	}
 	if _, err := c.smsSender.SendVerificationCode(ctx.Request().Context(), phonenumber); err != nil {
-		response.Fail(ctx, err.Error())
+		response.Error(ctx, err)
 		return
 	}
 	response.Success(ctx, nil)
@@ -115,13 +116,13 @@ type SendEmailCaptchaRequest struct {
 func (c *CaptchaController) SendEmailCaptcha(ctx *echo.Context) {
 	var req SendEmailCaptchaRequest
 	if err := ctx.Bind(&req); err != nil {
-		response.BadRequest(ctx, err.Error())
+		response.BadRequest(ctx, validator.Translate(err))
 		return
 	}
 
 	data, err := c.captchaService.Generate(ctx.Request().Context(), captcha.CaptchaTypeEmail, req.Email)
 	if err != nil {
-		response.Fail(ctx, err.Error())
+		response.Error(ctx, err)
 		return
 	}
 	response.Success(ctx, data)
@@ -136,7 +137,7 @@ func (c *CaptchaController) SendEmailCaptcha(ctx *echo.Context) {
 func (c *CaptchaController) GetEnabledTypes(ctx *echo.Context) {
 	types, err := c.captchaService.GetEnabledTypes(ctx.Request().Context())
 	if err != nil {
-		response.Fail(ctx, err.Error())
+		response.Error(ctx, err)
 		return
 	}
 	response.Success(ctx, types)

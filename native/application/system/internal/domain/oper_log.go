@@ -8,6 +8,7 @@ import (
 	"github.com/gcc798/microservice-kit/application/system/internal/domain/model"
 	logging "github.com/gcc798/microservice-kit/internal/logger"
 	"github.com/gcc798/microservice-kit/internal/utils"
+	apperrors "github.com/gcc798/microservice-kit/internal/utils/errors"
 	"github.com/gcc798/microservice-kit/internal/utils/pagination"
 	"go.uber.org/zap"
 	"gorm.io/gorm"
@@ -27,8 +28,8 @@ type OperLogService interface {
 	// BatchDelete 批量删除操作日志
 	BatchDelete(ctx context.Context, ids []int64) error
 
-	// GetById 根据ID查询操作日志
-	GetById(ctx context.Context, id int64) (*model.OperLog, error)
+	// GetByID 根据ID查询操作日志
+	GetByID(ctx context.Context, id int64) (*model.OperLog, error)
 
 	// Page 分页查询操作日志列表
 	Page(ctx context.Context, req *PageOperLogRequest) (*pagination.Page[model.OperLog], error)
@@ -71,8 +72,7 @@ func (s *operLogService) Create(ctx context.Context, req *CreateOperLogRequest) 
 		UserAgent:     req.UserAgent,
 	}
 
-	if err := log.Create(s.db); err != nil {
-		s.logger.Error("创建操作日志失败", zap.Error(err))
+	if err := log.Create(s.db.WithContext(ctx)); err != nil {
 		return fmt.Errorf("创建操作日志失败: %w", err)
 	}
 
@@ -87,17 +87,16 @@ func (s *operLogService) Create(ctx context.Context, req *CreateOperLogRequest) 
 // Update 更新操作日志
 func (s *operLogService) Update(ctx context.Context, req *UpdateOperLogRequest) error {
 	// 检查日志是否存在
-	_, err := (&model.OperLog{}).FindByID(s.db, req.ID)
+	_, err := (&model.OperLog{}).FindByID(s.db.WithContext(ctx), req.ID)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return fmt.Errorf("操作日志不存在")
+			return apperrors.NewBusiness(apperrors.CodeNotFound, "操作日志不存在")
 		}
-		s.logger.Error("查询操作日志失败", zap.Error(err))
 		return fmt.Errorf("查询操作日志失败: %w", err)
 	}
 
 	// 更新日志
-	updates := map[string]interface{}{
+	updates := map[string]any{
 		"title":          req.Title,
 		"business_type":  req.BusinessType,
 		"method":         req.Method,
@@ -116,8 +115,7 @@ func (s *operLogService) Update(ctx context.Context, req *UpdateOperLogRequest) 
 	}
 
 	log := &model.OperLog{}
-	if err := log.Update(s.db, req.ID, updates); err != nil {
-		s.logger.Error("更新操作日志失败", zap.Error(err))
+	if err := log.Update(s.db.WithContext(ctx), req.ID, updates); err != nil {
 		return fmt.Errorf("更新操作日志失败: %w", err)
 	}
 
@@ -128,18 +126,16 @@ func (s *operLogService) Update(ctx context.Context, req *UpdateOperLogRequest) 
 // Delete 删除操作日志
 func (s *operLogService) Delete(ctx context.Context, id int64) error {
 	// 检查日志是否存在
-	_, err := (&model.OperLog{}).FindByID(s.db, id)
+	_, err := (&model.OperLog{}).FindByID(s.db.WithContext(ctx), id)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return fmt.Errorf("操作日志不存在")
+			return apperrors.NewBusiness(apperrors.CodeNotFound, "操作日志不存在")
 		}
-		s.logger.Error("查询操作日志失败", zap.Error(err))
 		return fmt.Errorf("查询操作日志失败: %w", err)
 	}
 
 	// 删除日志
-	if err := (&model.OperLog{}).Delete(s.db, id); err != nil {
-		s.logger.Error("删除操作日志失败", zap.Error(err))
+	if err := (&model.OperLog{}).Delete(s.db.WithContext(ctx), id); err != nil {
 		return fmt.Errorf("删除操作日志失败: %w", err)
 	}
 
@@ -150,13 +146,12 @@ func (s *operLogService) Delete(ctx context.Context, id int64) error {
 // BatchDelete 批量删除操作日志
 func (s *operLogService) BatchDelete(ctx context.Context, ids []int64) error {
 	if len(ids) == 0 {
-		return fmt.Errorf("日志ID列表不能为空")
+		return apperrors.NewBusiness(apperrors.CodeBadRequest, "日志ID列表不能为空")
 	}
 
 	// 批量删除
-	rowsAffected, err := (&model.OperLog{}).BatchDelete(s.db, ids)
+	rowsAffected, err := (&model.OperLog{}).BatchDelete(s.db.WithContext(ctx), ids)
 	if err != nil {
-		s.logger.Error("批量删除操作日志失败", zap.Error(err))
 		return fmt.Errorf("批量删除操作日志失败: %w", err)
 	}
 
@@ -164,14 +159,13 @@ func (s *operLogService) BatchDelete(ctx context.Context, ids []int64) error {
 	return nil
 }
 
-// GetById 根据ID查询操作日志
-func (s *operLogService) GetById(ctx context.Context, id int64) (*model.OperLog, error) {
-	log, err := (&model.OperLog{}).FindByID(s.db, id)
+// GetByID 根据ID查询操作日志
+func (s *operLogService) GetByID(ctx context.Context, id int64) (*model.OperLog, error) {
+	log, err := (&model.OperLog{}).FindByID(s.db.WithContext(ctx), id)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, fmt.Errorf("操作日志不存在")
+			return nil, apperrors.NewBusiness(apperrors.CodeNotFound, "操作日志不存在")
 		}
-		s.logger.Error("查询操作日志失败", zap.Error(err))
 		return nil, fmt.Errorf("查询操作日志失败: %w", err)
 	}
 	return log, nil
@@ -180,7 +174,7 @@ func (s *operLogService) GetById(ctx context.Context, id int64) (*model.OperLog,
 // Page 分页查询操作日志列表
 func (s *operLogService) Page(ctx context.Context, req *PageOperLogRequest) (*pagination.Page[model.OperLog], error) {
 	// 1. 构建查询条件
-	query := s.db.Model(&model.OperLog{})
+	query := s.db.WithContext(ctx).Model(&model.OperLog{})
 
 	// 2. 添加条件过滤
 	if req.Title != "" {
@@ -210,16 +204,6 @@ func (s *operLogService) Page(ctx context.Context, req *PageOperLogRequest) (*pa
 	// 4. 使用 Paginator 执行分页查询
 	page, err := pagination.New[model.OperLog](query, &req.PageQuery).Find()
 	if err != nil {
-		statusValue := ""
-		if req.Status != nil {
-			statusValue = *req.Status
-		}
-		s.logger.Error("查询操作日志列表失败",
-			zap.Error(err),
-			zap.String("title", req.Title),
-			zap.String("operName", req.OperName),
-			zap.String("businessType", req.BusinessType),
-			zap.String("status", statusValue))
 		return nil, fmt.Errorf("查询操作日志列表失败: %w", err)
 	}
 
@@ -229,12 +213,11 @@ func (s *operLogService) Page(ctx context.Context, req *PageOperLogRequest) (*pa
 // CleanOldLogs 清理指定天数之前的日志
 func (s *operLogService) CleanOldLogs(ctx context.Context, days int) (int64, error) {
 	if days <= 0 {
-		return 0, fmt.Errorf("天数必须大于0")
+		return 0, apperrors.NewBusiness(apperrors.CodeBadRequest, "天数必须大于0")
 	}
 
-	rowsAffected, err := (&model.OperLog{}).CleanOldLogs(s.db, days)
+	rowsAffected, err := (&model.OperLog{}).CleanOldLogs(s.db.WithContext(ctx), days)
 	if err != nil {
-		s.logger.Error("清理操作日志失败", zap.Error(err), zap.Int("days", days))
 		return 0, fmt.Errorf("清理操作日志失败: %w", err)
 	}
 

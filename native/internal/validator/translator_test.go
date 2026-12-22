@@ -76,7 +76,7 @@ func TestTranslate(t *testing.T) {
 
 	tests := []struct {
 		name     string
-		req      interface{}
+		req      any
 		wantErr  bool
 		contains []string
 	}{
@@ -117,7 +117,7 @@ func TestTranslateWithMsg(t *testing.T) {
 
 	tests := []struct {
 		name     string
-		req      interface{}
+		req      any
 		wantErr  bool
 		contains []string
 	}{

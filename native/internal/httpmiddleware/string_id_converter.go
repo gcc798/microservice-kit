@@ -65,7 +65,7 @@ func StringIDConverter() echo.MiddlewareFunc {
 // convertStringIDsInJSON 递归转换 JSON 中的字符串 ID 为数字
 // 支持的字段名：id, userId, orgId, roleId, menuId, configId, dictId, ids, userIds, roleIds, menuIds 等
 func convertStringIDsInJSON(data []byte) ([]byte, bool) {
-	var obj interface{}
+	var obj any
 	if err := json.Unmarshal(data, &obj); err != nil {
 		return data, false
 	}
@@ -84,11 +84,11 @@ func convertStringIDsInJSON(data []byte) ([]byte, bool) {
 }
 
 // convertValue 递归转换值中的字符串 ID
-func convertValue(v interface{}) bool {
+func convertValue(v any) bool {
 	converted := false
 
 	switch val := v.(type) {
-	case map[string]interface{}:
+	case map[string]any:
 		for key, value := range val {
 			// 检查是否是 ID 相关字段
 			if isIDField(key) {
@@ -99,7 +99,7 @@ func convertValue(v interface{}) bool {
 						val[key] = num
 						converted = true
 					}
-				case []interface{}:
+				case []any:
 					// 字符串数组转数字数组
 					if convertStringArray(fieldVal) {
 						converted = true
@@ -113,7 +113,7 @@ func convertValue(v interface{}) bool {
 			}
 		}
 
-	case []interface{}:
+	case []any:
 		for _, item := range val {
 			if convertValue(item) {
 				converted = true
@@ -125,7 +125,7 @@ func convertValue(v interface{}) bool {
 }
 
 // convertStringArray 转换字符串数组为数字数组
-func convertStringArray(arr []interface{}) bool {
+func convertStringArray(arr []any) bool {
 	converted := false
 	for i, item := range arr {
 		if str, ok := item.(string); ok {

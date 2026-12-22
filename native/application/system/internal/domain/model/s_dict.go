@@ -9,7 +9,7 @@ import (
 // DictData 字典数据
 type DictData struct {
 	ID          int64           `gorm:"column:id;type:bigint;primaryKey;autoIncrement:false" autogen:"int64" json:"id"` // 字典编码（使用分布式ID）
-	ParentId    int64           `gorm:"column:parent_id;type:bigint;default:0;index" json:"parentId"`                   // 父字典ID（0表示根节点）
+	ParentID    int64           `gorm:"column:parent_id;type:bigint;default:0;index" json:"parentId"`                   // 父字典ID（0表示根节点）
 	Sort        int64           `gorm:"column:sort;type:bigint;default:0" json:"sort"`                                  // 字典排序
 	DictLabel   string          `gorm:"column:dict_label;type:varchar(128)" json:"dictLabel"`                           // 字典标签
 	DictValue   string          `gorm:"column:dict_value;type:varchar(128)" json:"dictValue"`                           // 字典键值
@@ -129,7 +129,7 @@ func (d *DictData) Create(db *gorm.DB) error {
 }
 
 // Update 更新字典数据
-func (d *DictData) Update(db *gorm.DB, id int64, updates map[string]interface{}) error {
+func (d *DictData) Update(db *gorm.DB, id int64, updates map[string]any) error {
 	return db.Model(&DictData{}).Where("id = ?", id).Updates(updates).Error
 }
 

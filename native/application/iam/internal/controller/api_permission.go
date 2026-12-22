@@ -7,6 +7,7 @@ import (
 	_ "github.com/gcc798/microservice-kit/application/iam/internal/domain/model"
 	"github.com/gcc798/microservice-kit/application/iam/internal/request"
 	"github.com/gcc798/microservice-kit/application/iam/internal/response"
+	"github.com/gcc798/microservice-kit/internal/validator"
 	"github.com/labstack/echo/v5"
 )
 
@@ -40,7 +41,7 @@ func NewApiPermissionController(service iam.ApiPermissionService) ApiPermissionC
 func (c *apiPermissionController) Tree(ctx *echo.Context) {
 	tree, err := c.service.Tree(ctx.Request().Context())
 	if err != nil {
-		response.InternalServerError(ctx, err.Error())
+		response.Error(ctx, err)
 		return
 	}
 	response.Success(ctx, tree)
@@ -55,7 +56,7 @@ func (c *apiPermissionController) Tree(ctx *echo.Context) {
 func (c *apiPermissionController) List(ctx *echo.Context) {
 	list, err := c.service.List(ctx.Request().Context())
 	if err != nil {
-		response.InternalServerError(ctx, err.Error())
+		response.Error(ctx, err)
 		return
 	}
 	response.Success(ctx, list)
@@ -72,13 +73,13 @@ func (c *apiPermissionController) List(ctx *echo.Context) {
 func (c *apiPermissionController) Create(ctx *echo.Context) {
 	var req request.ApiPermissionSaveRequest
 	if err := ctx.Bind(&req); err != nil {
-		response.BadRequest(ctx, "参数错误: "+err.Error())
+		response.BadRequest(ctx, validator.Translate(err))
 		return
 	}
-	userId := currentUserId(ctx)
-	permission, err := c.service.Create(ctx.Request().Context(), &req, userId)
+	userID := currentUserID(ctx)
+	permission, err := c.service.Create(ctx.Request().Context(), &req, userID)
 	if err != nil {
-		response.InternalServerError(ctx, err.Error())
+		response.Error(ctx, err)
 		return
 	}
 	response.Success(ctx, permission)
@@ -101,11 +102,11 @@ func (c *apiPermissionController) Update(ctx *echo.Context) {
 	}
 	var req request.ApiPermissionSaveRequest
 	if err := ctx.Bind(&req); err != nil {
-		response.BadRequest(ctx, "参数错误: "+err.Error())
+		response.BadRequest(ctx, validator.Translate(err))
 		return
 	}
-	if err := c.service.Update(ctx.Request().Context(), id, &req, currentUserId(ctx)); err != nil {
-		response.InternalServerError(ctx, err.Error())
+	if err := c.service.Update(ctx.Request().Context(), id, &req, currentUserID(ctx)); err != nil {
+		response.Error(ctx, err)
 		return
 	}
 	response.Success(ctx, nil)
@@ -125,7 +126,7 @@ func (c *apiPermissionController) Delete(ctx *echo.Context) {
 		return
 	}
 	if err := c.service.Delete(ctx.Request().Context(), id); err != nil {
-		response.InternalServerError(ctx, err.Error())
+		response.Error(ctx, err)
 		return
 	}
 	response.Success(ctx, nil)
@@ -139,14 +140,14 @@ func (c *apiPermissionController) Delete(ctx *echo.Context) {
 // @Success 200 {object} response.Response{data=iam.RolePermissionGrants}
 // @Router /api/v1/role/{roleId}/api-permissions [get]
 func (c *apiPermissionController) GetRolePermissions(ctx *echo.Context) {
-	roleId, err := strconv.ParseInt(ctx.Param("roleId"), 10, 64)
+	roleID, err := strconv.ParseInt(ctx.Param("roleId"), 10, 64)
 	if err != nil {
 		response.BadRequest(ctx, "角色ID格式错误")
 		return
 	}
-	grants, err := c.service.GetRolePermissions(ctx.Request().Context(), roleId)
+	grants, err := c.service.GetRolePermissions(ctx.Request().Context(), roleID)
 	if err != nil {
-		response.InternalServerError(ctx, err.Error())
+		response.Error(ctx, err)
 		return
 	}
 	response.Success(ctx, grants)
@@ -162,18 +163,18 @@ func (c *apiPermissionController) GetRolePermissions(ctx *echo.Context) {
 // @Success 200 {object} response.Response
 // @Router /api/v1/role/{roleId}/api-permissions [post]
 func (c *apiPermissionController) AssignRolePermissions(ctx *echo.Context) {
-	roleId, err := strconv.ParseInt(ctx.Param("roleId"), 10, 64)
+	roleID, err := strconv.ParseInt(ctx.Param("roleId"), 10, 64)
 	if err != nil {
 		response.BadRequest(ctx, "角色ID格式错误")
 		return
 	}
 	var req request.ApiPermissionAssignRequest
 	if err := ctx.Bind(&req); err != nil {
-		response.BadRequest(ctx, "参数错误: "+err.Error())
+		response.BadRequest(ctx, validator.Translate(err))
 		return
 	}
-	if err := c.service.AssignRolePermissions(ctx.Request().Context(), roleId, req.PermissionIds, currentUserId(ctx)); err != nil {
-		response.InternalServerError(ctx, err.Error())
+	if err := c.service.AssignRolePermissions(ctx.Request().Context(), roleID, req.PermissionIDs, currentUserID(ctx)); err != nil {
+		response.Error(ctx, err)
 		return
 	}
 	response.Success(ctx, nil)
@@ -187,14 +188,14 @@ func (c *apiPermissionController) AssignRolePermissions(ctx *echo.Context) {
 // @Success 200 {object} response.Response{data=[]int64}
 // @Router /api/v1/user/{id}/api-permissions [get]
 func (c *apiPermissionController) GetUserPermissions(ctx *echo.Context) {
-	userId, err := strconv.ParseInt(ctx.Param("id"), 10, 64)
+	userID, err := strconv.ParseInt(ctx.Param("id"), 10, 64)
 	if err != nil {
 		response.BadRequest(ctx, "用户ID格式错误")
 		return
 	}
-	ids, err := c.service.GetUserPermissionIds(ctx.Request().Context(), currentUserId(ctx), userId)
+	ids, err := c.service.GetUserPermissionIDs(ctx.Request().Context(), currentUserID(ctx), userID)
 	if err != nil {
-		response.InternalServerError(ctx, err.Error())
+		response.Error(ctx, err)
 		return
 	}
 	response.Success(ctx, ids)
@@ -210,31 +211,31 @@ func (c *apiPermissionController) GetUserPermissions(ctx *echo.Context) {
 // @Success 200 {object} response.Response
 // @Router /api/v1/user/{id}/api-permissions [post]
 func (c *apiPermissionController) AssignUserPermissions(ctx *echo.Context) {
-	userId, err := strconv.ParseInt(ctx.Param("id"), 10, 64)
+	userID, err := strconv.ParseInt(ctx.Param("id"), 10, 64)
 	if err != nil {
 		response.BadRequest(ctx, "用户ID格式错误")
 		return
 	}
 	var req request.ApiPermissionAssignRequest
 	if err := ctx.Bind(&req); err != nil {
-		response.BadRequest(ctx, "参数错误: "+err.Error())
+		response.BadRequest(ctx, validator.Translate(err))
 		return
 	}
-	if err := c.service.AssignUserPermissions(ctx.Request().Context(), userId, req.PermissionIds, currentUserId(ctx)); err != nil {
-		response.InternalServerError(ctx, err.Error())
+	if err := c.service.AssignUserPermissions(ctx.Request().Context(), userID, req.PermissionIDs, currentUserID(ctx)); err != nil {
+		response.Error(ctx, err)
 		return
 	}
 	response.Success(ctx, nil)
 }
 
-func currentUserId(ctx *echo.Context) int64 {
+func currentUserID(ctx *echo.Context) int64 {
 	value := ctx.Get("userId")
 	if value == nil {
 		return 0
 	}
-	userId, ok := value.(int64)
+	userID, ok := value.(int64)
 	if !ok {
 		return 0
 	}
-	return userId
+	return userID
 }

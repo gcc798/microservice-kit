@@ -23,7 +23,7 @@ type CreateUserRequest struct {
 // UpdateUserRequest 更新用户请求
 type UpdateUserRequest struct {
 	OrgID       *int64 `json:"orgId"` // 省略保留原组织，0 解除归属。
-	UserId      int64  `json:"-"`     // 从路径参数获取，不从 JSON 解析
+	UserID      int64  `json:"-"`     // 从路径参数获取，不从 JSON 解析
 	UserName    string `json:"userName" binding:"omitempty,min=3,max=20"`
 	NickName    string `json:"nickName"`
 	UserType    int32  `json:"userType"` // 用户类型：0系统用户 1微信用户 2APP用户

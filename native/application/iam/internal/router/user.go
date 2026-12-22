@@ -30,7 +30,7 @@ func registerUserRoutes(r *httpx.Router, ctx *RouterContext) {
 		users.PUT("/:id/password", middleware.Permission(ctx.PermissionService, constants.ResourceUserUpdate, "write"), ctx.User.ResetPassword)
 
 		// 用户查询 - 需要 user.read 权限（带参数的路由放在最后）
-		users.GET("/:id", middleware.Permission(ctx.PermissionService, constants.ResourceUserRead, "read"), ctx.User.GetById)
+		users.GET("/:id", middleware.Permission(ctx.PermissionService, constants.ResourceUserRead, "read"), ctx.User.GetByID)
 
 		// 用户删除 - 需要 user.delete 权限（带参数的路由放在最后）
 		users.DELETE("/:id", middleware.Permission(ctx.PermissionService, constants.ResourceUserDelete, "write"), ctx.User.Delete)

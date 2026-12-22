@@ -23,7 +23,7 @@ type UserController interface {
 	Update(c *echo.Context)         // 更新用户
 	Delete(c *echo.Context)         // 删除用户
 	BatchDelete(c *echo.Context)    // 批量删除用户
-	GetById(c *echo.Context)        // 根据ID查询用户
+	GetByID(c *echo.Context)        // 根据ID查询用户
 	BatchImport(c *echo.Context)    // 批量导入用户
 	ResetPassword(c *echo.Context)  // 重置用户密码
 	PageUser(c *echo.Context)       // 分页查询用户列表
@@ -38,7 +38,7 @@ type userController struct {
 	userService iam.UserService
 }
 
-// NewUserController 创建组件实例。
+// NewUserController 创建用户管理处理器。
 func NewUserController(db *gorm.DB, tokens *jwt.Jwt, tokenHeader string, log logger.Logger, service iam.UserService) UserController {
 	return &userController{
 		db: db, logger: log, base: NewBaseController(tokens, tokenHeader), userService: service,
@@ -64,9 +64,13 @@ func (h *userController) Create(c *echo.Context) {
 		return
 	}
 
-	currentUserId, _ := h.base.GetUserId(c)
-	req.CreateBy = currentUserId
-	req.UpdateBy = currentUserId
+	currentUserID, err := h.base.GetUserID(c)
+	if err != nil {
+		response.Unauthorized(c, "登录已失效")
+		return
+	}
+	req.CreateBy = currentUserID
+	req.UpdateBy = currentUserID
 
 	if req.Status == 0 {
 		req.Status = 0
@@ -76,7 +80,6 @@ func (h *userController) Create(c *echo.Context) {
 	}
 
 	if err := h.userService.Create(c.Request().Context(), &req); err != nil {
-		h.logger.Error("创建用户失败", zap.Error(err))
 		response.Error(c, err)
 		return
 	}
@@ -98,7 +101,7 @@ func (h *userController) Create(c *echo.Context) {
 //	@Failure		400				{object}	response.Response	"参数错误"
 //	@Router			/api/v1/user/{id} [put]
 func (h *userController) Update(c *echo.Context) {
-	userId, err := utils.ParseInt64Param(c, "id", "required")
+	userID, err := utils.ParseInt64Param(c, "id", "required")
 	if err != nil {
 		response.FailCode(c, response.CodeInvalidParam, err.Error())
 		return
@@ -110,13 +113,16 @@ func (h *userController) Update(c *echo.Context) {
 		return
 	}
 
-	req.UserId = userId
-	currentUserId, _ := h.base.GetUserId(c)
-	req.UpdateBy = currentUserId
+	req.UserID = userID
+	currentUserID, err := h.base.GetUserID(c)
+	if err != nil {
+		response.Unauthorized(c, "登录已失效")
+		return
+	}
+	req.UpdateBy = currentUserID
 
 	if err := h.userService.Update(c.Request().Context(), &req); err != nil {
-		h.logger.Error("更新用户失败", zap.Error(err))
-		response.FailWithMsg(c, err.Error())
+		response.Error(c, err)
 		return
 	}
 
@@ -136,15 +142,14 @@ func (h *userController) Update(c *echo.Context) {
 //	@Failure		400				{object}	response.Response	"参数错误"
 //	@Router			/api/v1/user/{id} [delete]
 func (h *userController) Delete(c *echo.Context) {
-	userId, err := utils.ParseInt64Param(c, "id", "required")
+	userID, err := utils.ParseInt64Param(c, "id", "required")
 	if err != nil {
 		response.FailCode(c, response.CodeInvalidParam, err.Error())
 		return
 	}
 
-	if err := h.userService.Delete(c.Request().Context(), currentUserId(c), userId); err != nil {
-		h.logger.Error("删除用户失败", zap.Error(err))
-		response.FailWithMsg(c, err.Error())
+	if err := h.userService.Delete(c.Request().Context(), currentUserID(c), userID); err != nil {
+		response.Error(c, err)
 		return
 	}
 
@@ -170,16 +175,15 @@ func (h *userController) BatchDelete(c *echo.Context) {
 		return
 	}
 
-	if err := h.userService.BatchDelete(c.Request().Context(), currentUserId(c), req.IDs); err != nil {
-		h.logger.Error("批量删除用户失败", zap.Error(err))
-		response.FailWithMsg(c, err.Error())
+	if err := h.userService.BatchDelete(c.Request().Context(), currentUserID(c), req.IDs); err != nil {
+		response.Error(c, err)
 		return
 	}
 
 	response.Success(c, "ok")
 }
 
-// GetById 根据ID查询用户
+// GetByID 根据ID查询用户
 //
 //	@Summary		获取用户详情
 //	@Description	根据用户ID获取用户详细信息
@@ -191,17 +195,16 @@ func (h *userController) BatchDelete(c *echo.Context) {
 //	@Success		200				{object}	response.Response{data=object}
 //	@Failure		400				{object}	response.Response	"参数错误"
 //	@Router			/api/v1/user/{id} [get]
-func (h *userController) GetById(c *echo.Context) {
-	userId, err := utils.ParseInt64Param(c, "id", "required")
+func (h *userController) GetByID(c *echo.Context) {
+	userID, err := utils.ParseInt64Param(c, "id", "required")
 	if err != nil {
 		response.FailCode(c, response.CodeInvalidParam, err.Error())
 		return
 	}
 
-	user, err := h.userService.GetById(c.Request().Context(), currentUserId(c), userId)
+	user, err := h.userService.GetByID(c.Request().Context(), currentUserID(c), userID)
 	if err != nil {
-		h.logger.Error("查询用户失败", zap.Error(err))
-		response.FailWithMsg(c, err.Error())
+		response.Error(c, err)
 		return
 	}
 
@@ -227,11 +230,15 @@ func (h *userController) BatchImport(c *echo.Context) {
 		return
 	}
 
-	currentUserId, _ := h.base.GetUserId(c)
+	currentUserID, err := h.base.GetUserID(c)
+	if err != nil {
+		response.Unauthorized(c, "登录已失效")
+		return
+	}
 
 	for i := range req.Users {
-		req.Users[i].CreateBy = currentUserId
-		req.Users[i].UpdateBy = currentUserId
+		req.Users[i].CreateBy = currentUserID
+		req.Users[i].UpdateBy = currentUserID
 
 		if req.Users[i].Status == 0 {
 			req.Users[i].Status = 0
@@ -243,8 +250,7 @@ func (h *userController) BatchImport(c *echo.Context) {
 
 	successCount, failCount, errors, err := h.userService.BatchImport(c.Request().Context(), &req)
 	if err != nil {
-		h.logger.Error("批量导入用户失败", zap.Error(err))
-		response.FailWithMsg(c, err.Error())
+		response.Error(c, err)
 		return
 	}
 
@@ -269,7 +275,7 @@ func (h *userController) BatchImport(c *echo.Context) {
 //	@Failure		400				{object}	response.Response	"参数错误"
 //	@Router			/api/v1/user/{id}/password [put]
 func (h *userController) ResetPassword(c *echo.Context) {
-	userId, err := utils.ParseInt64Param(c, "id", "required")
+	userID, err := utils.ParseInt64Param(c, "id", "required")
 	if err != nil {
 		response.FailCode(c, response.CodeInvalidParam, err.Error())
 		return
@@ -281,9 +287,8 @@ func (h *userController) ResetPassword(c *echo.Context) {
 		return
 	}
 
-	if err := h.userService.ResetPassword(c.Request().Context(), currentUserId(c), userId, req.NewPassword); err != nil {
-		h.logger.Error("重置密码失败", zap.Error(err))
-		response.FailWithMsg(c, err.Error())
+	if err := h.userService.ResetPassword(c.Request().Context(), currentUserID(c), userID, req.NewPassword); err != nil {
+		response.Error(c, err)
 		return
 	}
 
@@ -309,10 +314,9 @@ func (h *userController) PageUser(c *echo.Context) {
 		return
 	}
 
-	page, err := h.userService.Page(c.Request().Context(), currentUserId(c), req.PageNum, req.PageSize, req.UserName, req.Phonenumber, req.Status)
+	page, err := h.userService.Page(c.Request().Context(), currentUserID(c), req.PageNum, req.PageSize, req.UserName, req.Phonenumber, req.Status)
 	if err != nil {
-		h.logger.Error("分页查询用户列表失败", zap.Error(err))
-		response.FailWithMsg(c, err.Error())
+		response.Error(c, err)
 		return
 	}
 
@@ -338,11 +342,14 @@ func (h *userController) ChangePassword(c *echo.Context) {
 		return
 	}
 
-	currentUserId, _ := h.base.GetUserId(c)
+	currentUserID, err := h.base.GetUserID(c)
+	if err != nil {
+		response.Unauthorized(c, "登录已失效")
+		return
+	}
 
-	if err := h.userService.ChangePassword(c.Request().Context(), currentUserId, req.OldPassword, req.NewPassword); err != nil {
-		h.logger.Error("修改密码失败", zap.Error(err))
-		response.FailWithMsg(c, err.Error())
+	if err := h.userService.ChangePassword(c.Request().Context(), currentUserID, req.OldPassword, req.NewPassword); err != nil {
+		response.Error(c, err)
 		return
 	}
 
@@ -358,13 +365,13 @@ func (h *userController) ChangePassword(c *echo.Context) {
 //	@Success 200 {object} response.Response{data=response.XcxUserInfo}
 //	@Router /system/user/xcxGetInfo [post]
 func (h *userController) XcxGetInfo(c *echo.Context) {
-	currentUserId, err := h.base.GetUserId(c)
+	currentUserID, err := h.base.GetUserID(c)
 	if err != nil {
-		response.Unauthorized(c, err.Error())
+		response.Unauthorized(c, "登录已失效")
 		return
 	}
 
-	user, err := h.userService.GetById(c.Request().Context(), currentUserId, currentUserId)
+	user, err := h.userService.GetByID(c.Request().Context(), currentUserID, currentUserID)
 	if err != nil {
 		h.logger.Error("查询用户失败", zap.Error(err))
 		response.FailWithMsg(c, "没有权限访问用户数据!")
@@ -383,7 +390,7 @@ func (h *userController) XcxGetInfo(c *echo.Context) {
 		HeadPortrait: user.Avatar,
 	}
 
-	roles, err := (&model.Role{}).FindByUserId(h.db, user.ID)
+	roles, err := (&model.Role{}).FindByUserID(h.db.WithContext(c.Request().Context()), user.ID)
 	if err != nil {
 		h.logger.Warn("查询用户角色失败", zap.Error(err))
 	} else if len(roles) > 0 {

@@ -8,6 +8,7 @@ import (
 	"github.com/gcc798/microservice-kit/application/system/internal/domain/model"
 	logging "github.com/gcc798/microservice-kit/internal/logger"
 	"github.com/gcc798/microservice-kit/internal/utils"
+	apperrors "github.com/gcc798/microservice-kit/internal/utils/errors"
 	"github.com/gcc798/microservice-kit/internal/utils/pagination"
 	"go.uber.org/zap"
 	"gorm.io/gorm"
@@ -27,8 +28,8 @@ type LoginLogService interface {
 	// BatchDelete 批量删除登录日志
 	BatchDelete(ctx context.Context, ids []int64) error
 
-	// GetById 根据ID查询登录日志
-	GetById(ctx context.Context, id int64) (*model.LoginLog, error)
+	// GetByID 根据ID查询登录日志
+	GetByID(ctx context.Context, id int64) (*model.LoginLog, error)
 
 	// Page 分页查询登录日志列表
 	Page(ctx context.Context, req *PageLoginLogRequest) (*pagination.Page[model.LoginLog], error)
@@ -64,8 +65,7 @@ func (s *loginLogService) Create(ctx context.Context, req *CreateLoginLogRequest
 		ClientId:      req.ClientId,
 	}
 
-	if err := log.Create(s.db); err != nil {
-		s.logger.Error("创建登录日志失败", zap.Error(err))
+	if err := log.Create(s.db.WithContext(ctx)); err != nil {
 		return fmt.Errorf("创建登录日志失败: %w", err)
 	}
 
@@ -80,17 +80,16 @@ func (s *loginLogService) Create(ctx context.Context, req *CreateLoginLogRequest
 // Update 更新登录日志
 func (s *loginLogService) Update(ctx context.Context, req *UpdateLoginLogRequest) error {
 	// 检查日志是否存在
-	_, err := (&model.LoginLog{}).FindByID(s.db, req.ID)
+	_, err := (&model.LoginLog{}).FindByID(s.db.WithContext(ctx), req.ID)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return fmt.Errorf("登录日志不存在")
+			return apperrors.NewBusiness(apperrors.CodeNotFound, "登录日志不存在")
 		}
-		s.logger.Error("查询登录日志失败", zap.Error(err))
 		return fmt.Errorf("查询登录日志失败: %w", err)
 	}
 
 	// 更新日志
-	updates := map[string]interface{}{
+	updates := map[string]any{
 		"user_name":      req.UserName,
 		"ipaddr":         req.Ipaddr,
 		"login_location": req.LoginLocation,
@@ -102,8 +101,7 @@ func (s *loginLogService) Update(ctx context.Context, req *UpdateLoginLogRequest
 	}
 
 	log := &model.LoginLog{}
-	if err := log.Update(s.db, req.ID, updates); err != nil {
-		s.logger.Error("更新登录日志失败", zap.Error(err))
+	if err := log.Update(s.db.WithContext(ctx), req.ID, updates); err != nil {
 		return fmt.Errorf("更新登录日志失败: %w", err)
 	}
 
@@ -114,18 +112,16 @@ func (s *loginLogService) Update(ctx context.Context, req *UpdateLoginLogRequest
 // Delete 删除登录日志
 func (s *loginLogService) Delete(ctx context.Context, id int64) error {
 	// 检查日志是否存在
-	_, err := (&model.LoginLog{}).FindByID(s.db, id)
+	_, err := (&model.LoginLog{}).FindByID(s.db.WithContext(ctx), id)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return fmt.Errorf("登录日志不存在")
+			return apperrors.NewBusiness(apperrors.CodeNotFound, "登录日志不存在")
 		}
-		s.logger.Error("查询登录日志失败", zap.Error(err))
 		return fmt.Errorf("查询登录日志失败: %w", err)
 	}
 
 	// 删除日志
-	if err := (&model.LoginLog{}).Delete(s.db, id); err != nil {
-		s.logger.Error("删除登录日志失败", zap.Error(err))
+	if err := (&model.LoginLog{}).Delete(s.db.WithContext(ctx), id); err != nil {
 		return fmt.Errorf("删除登录日志失败: %w", err)
 	}
 
@@ -136,13 +132,12 @@ func (s *loginLogService) Delete(ctx context.Context, id int64) error {
 // BatchDelete 批量删除登录日志
 func (s *loginLogService) BatchDelete(ctx context.Context, ids []int64) error {
 	if len(ids) == 0 {
-		return fmt.Errorf("日志ID列表不能为空")
+		return apperrors.NewBusiness(apperrors.CodeBadRequest, "日志ID列表不能为空")
 	}
 
 	// 批量删除
-	rowsAffected, err := (&model.LoginLog{}).BatchDelete(s.db, ids)
+	rowsAffected, err := (&model.LoginLog{}).BatchDelete(s.db.WithContext(ctx), ids)
 	if err != nil {
-		s.logger.Error("批量删除登录日志失败", zap.Error(err))
 		return fmt.Errorf("批量删除登录日志失败: %w", err)
 	}
 
@@ -150,14 +145,13 @@ func (s *loginLogService) BatchDelete(ctx context.Context, ids []int64) error {
 	return nil
 }
 
-// GetById 根据ID查询登录日志
-func (s *loginLogService) GetById(ctx context.Context, id int64) (*model.LoginLog, error) {
-	log, err := (&model.LoginLog{}).FindByID(s.db, id)
+// GetByID 根据ID查询登录日志
+func (s *loginLogService) GetByID(ctx context.Context, id int64) (*model.LoginLog, error) {
+	log, err := (&model.LoginLog{}).FindByID(s.db.WithContext(ctx), id)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, fmt.Errorf("登录日志不存在")
+			return nil, apperrors.NewBusiness(apperrors.CodeNotFound, "登录日志不存在")
 		}
-		s.logger.Error("查询登录日志失败", zap.Error(err))
 		return nil, fmt.Errorf("查询登录日志失败: %w", err)
 	}
 	return log, nil
@@ -166,7 +160,7 @@ func (s *loginLogService) GetById(ctx context.Context, id int64) (*model.LoginLo
 // Page 分页查询登录日志列表
 func (s *loginLogService) Page(ctx context.Context, req *PageLoginLogRequest) (*pagination.Page[model.LoginLog], error) {
 	// 1. 构建查询条件
-	query := s.db.Model(&model.LoginLog{})
+	query := s.db.WithContext(ctx).Model(&model.LoginLog{})
 
 	// 2. 添加条件过滤
 	if req.UserName != "" {
@@ -193,15 +187,6 @@ func (s *loginLogService) Page(ctx context.Context, req *PageLoginLogRequest) (*
 	// 4. 使用 Paginator 执行分页查询
 	page, err := pagination.New[model.LoginLog](query, &req.PageQuery).Find()
 	if err != nil {
-		statusValue := int32(-1)
-		if req.Status != nil {
-			statusValue = *req.Status
-		}
-		s.logger.Error("查询登录日志列表失败",
-			zap.Error(err),
-			zap.String("userName", req.UserName),
-			zap.String("ipaddr", req.Ipaddr),
-			zap.Int32("status", statusValue))
 		return nil, fmt.Errorf("查询登录日志列表失败: %w", err)
 	}
 
@@ -211,12 +196,11 @@ func (s *loginLogService) Page(ctx context.Context, req *PageLoginLogRequest) (*
 // CleanOldLogs 清理指定天数之前的日志
 func (s *loginLogService) CleanOldLogs(ctx context.Context, days int) (int64, error) {
 	if days <= 0 {
-		return 0, fmt.Errorf("天数必须大于0")
+		return 0, apperrors.NewBusiness(apperrors.CodeBadRequest, "天数必须大于0")
 	}
 
-	rowsAffected, err := (&model.LoginLog{}).CleanOldLogs(s.db, days)
+	rowsAffected, err := (&model.LoginLog{}).CleanOldLogs(s.db.WithContext(ctx), days)
 	if err != nil {
-		s.logger.Error("清理登录日志失败", zap.Error(err), zap.Int("days", days))
 		return 0, fmt.Errorf("清理登录日志失败: %w", err)
 	}
 

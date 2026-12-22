@@ -3,6 +3,7 @@ package migrations
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"os"
 	"testing"
 
@@ -56,6 +57,7 @@ func testIAM(t *testing.T) *gorm.DB {
 
 	return tx
 }
+
 func TestManualAndDerivedPermissionSourcesAreIndependent(t *testing.T) {
 	tx := testIAM(t)
 	role := model.Role{RoleKey: "permission-source-test", RoleName: "permission-source-test"}
@@ -70,8 +72,8 @@ func TestManualAndDerivedPermissionSourcesAreIndependent(t *testing.T) {
 		}
 	}
 	links := []model.MMenuApiPermission{
-		{MenuId: menu.ID, PermissionId: permissions[0].ID},
-		{MenuId: menu.ID, PermissionId: permissions[1].ID},
+		{MenuID: menu.ID, PermissionID: permissions[0].ID},
+		{MenuID: menu.ID, PermissionID: permissions[1].ID},
 	}
 	if err := tx.Create(&links).Error; err != nil {
 		t.Fatal(err)
@@ -99,8 +101,8 @@ func TestManualAndDerivedPermissionSourcesAreIndependent(t *testing.T) {
 		t.Fatal(err)
 	}
 	// 修改菜单后，派生授权随映射变化，独立的手工授权继续存在。
-	menu.ApiPermissionIds = []int64{permissions[1].ID}
-	if err := iam.NewMenuService(tx).UpdateMenu(&menu); err != nil {
+	menu.APIPermissionIDs = []int64{permissions[1].ID}
+	if err := iam.NewMenuService(tx).UpdateMenu(t.Context(), &menu); err != nil {
 		t.Fatal(err)
 	}
 	assertPermissionSourceCount(t, tx, role.ID, model.PermissionSourceDerived, 1)
@@ -131,10 +133,10 @@ func TestUserScopeAndOrgMove(t *testing.T) {
 	orgs := iam.NewOrgService(tx, log)
 	users := iam.NewUserService(tx, log)
 	for _, row := range []any{
-		&[]model.Org{{ID: 1, OrgName: "总部", OrgCode: "root", Ancestors: "0"}, {ID: 12, OrgName: "分部", OrgCode: "branch", ParentId: 1, Ancestors: "0,1", Status: 1}, {ID: 13, OrgName: "小组", OrgCode: "team", ParentId: 12, Ancestors: "0,1,12"}},
+		&[]model.Org{{ID: 1, OrgName: "总部", OrgCode: "root", Ancestors: "0"}, {ID: 12, OrgName: "分部", OrgCode: "branch", ParentID: 1, Ancestors: "0,1", Status: 1}, {ID: 13, OrgName: "小组", OrgCode: "team", ParentID: 12, Ancestors: "0,1,12"}},
 		&[]model.User{{ID: 101, UserName: "actor", OrgID: 1}, {ID: 102, UserName: "member", OrgID: 13}, {ID: 103, UserName: "outside"}},
 		&model.Role{ID: 200, RoleKey: "manager", RoleName: "manager", DataScope: 4},
-		&model.MUserRole{UserId: 101, RoleId: 200},
+		&model.MUserRole{UserID: 101, RoleID: 200},
 	} {
 		if err := tx.Create(row).Error; err != nil {
 			t.Fatal(err)
@@ -159,7 +161,7 @@ func TestUserScopeAndOrgMove(t *testing.T) {
 	if err := tx.Where("user_name=?", "scopedMember").First(&member).Error; err != nil {
 		t.Fatal(err)
 	}
-	if err := users.Update(ctx, &iam.UpdateUserRequest{UserId: member.ID, UserName: member.UserName, UpdateBy: 101, OrgID: new(int64(0))}); err == nil {
+	if err := users.Update(ctx, &iam.UpdateUserRequest{UserID: member.ID, UserName: member.UserName, UpdateBy: 101, OrgID: new(int64(0))}); err == nil {
 		t.Fatal("调出管理范围成功")
 	}
 	if err := users.Delete(ctx, 101, member.ID); err != nil {
@@ -178,19 +180,19 @@ func TestUserScopeAndOrgMove(t *testing.T) {
 	if got, err := roles.GetUserRoles(ctx, 101, 102); err != nil || len(got) != 1 {
 		t.Fatalf("用户角色=%v %v", got, err)
 	}
-	if _, err := users.GetById(ctx, 101, 103); err == nil {
+	if _, err := users.GetByID(ctx, 101, 103); err == nil {
 		t.Fatal("返回了组织外详情")
 	}
 	if err := users.BatchDelete(ctx, 101, []int64{102, 103}); err == nil {
 		t.Fatal("跨范围删除成功")
 	}
-	if _, err := users.GetById(ctx, 101, 102); err != nil {
+	if _, err := users.GetByID(ctx, 101, 102); err != nil {
 		t.Fatal(err)
 	}
-	if err := orgs.Update(ctx, &iam.UpdateOrgRequest{OrgId: 1, ParentId: new(int64(13))}); err == nil {
+	if err := orgs.Update(ctx, &iam.UpdateOrgRequest{OrgID: 1, ParentID: new(int64(13))}); err == nil {
 		t.Fatal("组织成环")
 	}
-	if err := orgs.Update(ctx, &iam.UpdateOrgRequest{OrgId: 12, ParentId: new(int64(0)), Status: new(int32(0))}); err != nil {
+	if err := orgs.Update(ctx, &iam.UpdateOrgRequest{OrgID: 12, ParentID: new(int64(0)), Status: new(int32(0))}); err != nil {
 		t.Fatal(err)
 	}
 	assertVisible(1)
@@ -198,7 +200,7 @@ func TestUserScopeAndOrgMove(t *testing.T) {
 	if err := tx.First(&child, 13).Error; err != nil || child.Ancestors != "0,12" {
 		t.Fatalf("子树未更新: %+v %v", child, err)
 	}
-	if err := tx.First(&branch, 12).Error; err != nil || branch.ParentId != 0 || branch.Status != 0 {
+	if err := tx.First(&branch, 12).Error; err != nil || branch.ParentID != 0 || branch.Status != 0 {
 		t.Fatalf("零值未生效: %+v %v", branch, err)
 	}
 	if err := tx.Model(&model.Role{}).Where("id=200").Update("data_scope", 1).Error; err != nil {
@@ -227,7 +229,7 @@ func TestAccountChangesInvalidateSessions(t *testing.T) {
 		func() error { return users.ResetPassword(ctx, user.ID, user.ID, "new-password") },
 		func() error { return users.ChangePassword(ctx, user.ID, "new-password", "another-password") },
 		func() error {
-			req := &iam.UpdateUserRequest{UserId: user.ID, UpdateBy: user.ID, UserName: user.UserName, Status: 1}
+			req := &iam.UpdateUserRequest{UserID: user.ID, UpdateBy: user.ID, UserName: user.UserName, Status: 1}
 			if err := users.Update(ctx, req); err != nil {
 				return err
 			}
@@ -256,5 +258,95 @@ func TestAccountChangesInvalidateSessions(t *testing.T) {
 		if _, _, _, _, err = tokens.RefreshAccessToken(ctx, refresh, app); err == nil {
 			t.Fatal("旧会话可以刷新")
 		}
+	}
+}
+
+// TestMenuRejectsDescendantParent 验证多级菜单移到后代下时保留原有树结构。
+func TestMenuRejectsDescendantParent(t *testing.T) {
+	tx := testIAM(t)
+	nodes := []model.Menu{{MenuName: "root"}, {MenuName: "middle"}, {MenuName: "leaf"}}
+	for i := range nodes {
+		if i > 0 {
+			nodes[i].ParentID = nodes[i-1].ID
+		}
+		if err := tx.Create(&nodes[i]).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	nodes[0].ParentID = nodes[2].ID
+	menus := iam.NewMenuService(tx)
+	if err := menus.UpdateMenu(t.Context(), &nodes[0]); err == nil {
+		t.Fatal("允许将根菜单移到后代下")
+	}
+	var root model.Menu
+	if err := tx.First(&root, nodes[0].ID).Error; err != nil || root.ParentID != 0 {
+		t.Fatalf("原树被破坏 %v %v", root, err)
+	}
+	nodes[2].ParentID = 0
+	if err := menus.UpdateMenu(t.Context(), &nodes[2]); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// TestRoleGrantSerialization 即使旧授权为空，同一角色的第二笔全量替换也必须等待第一笔提交。
+func TestRoleGrantSerialization(t *testing.T) {
+	tx := testIAM(t)
+	var role model.Role
+	if err := tx.Where("role_key = ?", "super_admin").First(&role).Error; err != nil {
+		t.Fatal(err)
+	}
+	var perms []model.ApiPermission
+	if err := tx.Where("status=0").Order("id").Limit(2).Find(&perms).Error; err != nil || len(perms) != 2 {
+		t.Fatalf("读取测试权限: %v", err)
+	}
+	if err := iam.NewApiPermissionService(tx).AssignRolePermissions(t.Context(), role.ID, []int64{perms[0].ID}, 1); err != nil {
+		t.Fatal(err)
+	}
+	assertRoleLocked(t, func(second *gorm.DB) error {
+		return iam.NewApiPermissionService(second).AssignRolePermissions(t.Context(), role.ID, []int64{perms[1].ID}, 1)
+	})
+}
+
+// TestRoleDeleteWaitsForAssignment 防止角色删除时漏查尚未提交的用户关联。
+func TestRoleDeleteWaitsForAssignment(t *testing.T) {
+	tx := testIAM(t)
+	var role model.Role
+	if err := tx.Where("role_key = ?", "user").First(&role).Error; err != nil {
+		t.Fatal(err)
+	}
+	user := model.User{ID: 101, UserName: "role-member"}
+	if err := tx.Create(&user).Error; err != nil {
+		t.Fatal(err)
+	}
+	roles := iam.NewRoleService(tx, permissionTestLogger{})
+	if err := roles.AssignRoleToUser(t.Context(), user.ID, user.ID, role.ID); err != nil {
+		t.Fatal(err)
+	}
+	assertRoleLocked(t, func(second *gorm.DB) error {
+		return iam.NewRoleService(second, permissionTestLogger{}).Delete(t.Context(), role.ID)
+	})
+}
+
+// assertRoleLocked 用独立连接的锁超时验证互斥，避免依赖协程调度顺序。
+func assertRoleLocked(t *testing.T, write func(*gorm.DB) error) {
+	t.Helper()
+	other, err := gorm.Open(postgres.Open(os.Getenv("MS_K_TEST_POSTGRES_DSN")), &gorm.Config{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	pool, err := other.DB()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+	second := other.Begin()
+	defer second.Rollback()
+	if err := second.Exec("SET LOCAL lock_timeout = '150ms'").Error; err != nil {
+		t.Fatal(err)
+	}
+	err = write(second)
+	var pgErr interface{ SQLState() string }
+	if !errors.As(err, &pgErr) || pgErr.SQLState() != "55P03" {
+		t.Fatalf("并发写入没有等待角色锁: %v", err)
 	}
 }

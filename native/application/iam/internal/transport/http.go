@@ -47,9 +47,9 @@ func NewHTTP(opts HTTPOptions) (*httpserver.Server, []registry.HTTPRoute, error)
 			Auth:           controller.NewAuthController(opts.Auth, opts.Config.Auth.TokenHeader, opts.Logger),
 			Captcha:        controller.NewCaptchaController(opts.Captcha, opts.SMS),
 			User:           controller.NewUserController(opts.DB, opts.JWT, opts.Config.Auth.TokenHeader, opts.Logger, opts.User),
-			Role:           controller.NewRoleController(opts.Role, opts.Logger),
+			Role:           controller.NewRoleController(opts.Role),
 			APIPermission:  controller.NewApiPermissionController(opts.APIPermission),
-			Org:            controller.NewOrgController(opts.JWT, opts.Config.Auth.TokenHeader, opts.Logger, opts.Org),
+			Org:            controller.NewOrgController(opts.JWT, opts.Config.Auth.TokenHeader, opts.Org),
 			Menu:           controller.NewMenuController(opts.Menu),
 		})
 		return nil

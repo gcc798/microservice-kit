@@ -49,7 +49,7 @@ func (l *OperLog) Create(db *gorm.DB) error {
 }
 
 // Update 更新操作日志
-func (l *OperLog) Update(db *gorm.DB, id int64, updates map[string]interface{}) error {
+func (l *OperLog) Update(db *gorm.DB, id int64, updates map[string]any) error {
 	return db.Model(&OperLog{}).Where("id = ?", id).Updates(updates).Error
 }
 

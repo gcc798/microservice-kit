@@ -8,7 +8,9 @@ import (
 	"strings"
 
 	"github.com/gcc798/microservice-kit/application/iam/internal/domain/model"
+	apperrors "github.com/gcc798/microservice-kit/internal/utils/errors"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 // ApiPermissionTree API 权限树节点。
@@ -19,31 +21,33 @@ type ApiPermissionTree struct {
 
 // RolePermissionGrants 区分可编辑的手工授权和菜单派生授权。
 type RolePermissionGrants struct {
-	ManualIds  []int64 `json:"manualIds"`
-	DerivedIds []int64 `json:"derivedIds"`
+	ManualIDs  []int64 `json:"manualIds"`
+	DerivedIDs []int64 `json:"derivedIds"`
 }
 
 // ApiPermissionService 管理 API 权限资源和授权映射。
 type ApiPermissionService interface {
 	Tree(ctx context.Context) ([]*ApiPermissionTree, error)
 	List(ctx context.Context) ([]model.ApiPermission, error)
-	Create(ctx context.Context, req *ApiPermissionSaveRequest, userId int64) (*model.ApiPermission, error)
-	Update(ctx context.Context, id int64, req *ApiPermissionSaveRequest, userId int64) error
+	Create(ctx context.Context, req *ApiPermissionSaveRequest, userID int64) (*model.ApiPermission, error)
+	Update(ctx context.Context, id int64, req *ApiPermissionSaveRequest, userID int64) error
 	Delete(ctx context.Context, id int64) error
-	GetRolePermissions(ctx context.Context, roleId int64) (*RolePermissionGrants, error)
-	AssignRolePermissions(ctx context.Context, roleId int64, permissionIds []int64, userId int64) error
-	GetUserPermissionIds(ctx context.Context, actorID int64, userId int64) ([]int64, error)
-	AssignUserPermissions(ctx context.Context, targetUserId int64, permissionIds []int64, operatorId int64) error
+	GetRolePermissions(ctx context.Context, roleID int64) (*RolePermissionGrants, error)
+	AssignRolePermissions(ctx context.Context, roleID int64, permissionIDs []int64, userID int64) error
+	GetUserPermissionIDs(ctx context.Context, actorID int64, userID int64) ([]int64, error)
+	AssignUserPermissions(ctx context.Context, targetUserID int64, permissionIDs []int64, operatorID int64) error
 }
 
 type apiPermissionService struct {
 	db *gorm.DB
 }
 
+// NewApiPermissionService 创建权限目录及授权管理服务。
 func NewApiPermissionService(db *gorm.DB) ApiPermissionService {
 	return &apiPermissionService{db: db}
 }
 
+// Tree 按父子关系组装 API 权限树。
 func (s *apiPermissionService) Tree(ctx context.Context) ([]*ApiPermissionTree, error) {
 	permissions, err := s.List(ctx)
 	if err != nil {
@@ -52,6 +56,7 @@ func (s *apiPermissionService) Tree(ctx context.Context) ([]*ApiPermissionTree, 
 	return buildApiPermissionTree(permissions, 0), nil
 }
 
+// List 按展示顺序和创建时间读取权限目录。
 func (s *apiPermissionService) List(ctx context.Context) ([]model.ApiPermission, error) {
 	var permissions []model.ApiPermission
 	err := s.db.WithContext(ctx).
@@ -63,9 +68,10 @@ func (s *apiPermissionService) List(ctx context.Context) ([]model.ApiPermission,
 	return permissions, nil
 }
 
-func (s *apiPermissionService) Create(ctx context.Context, req *ApiPermissionSaveRequest, userId int64) (*model.ApiPermission, error) {
+// Create 校验父链和编码后写入权限节点。
+func (s *apiPermissionService) Create(ctx context.Context, req *ApiPermissionSaveRequest, userID int64) (*model.ApiPermission, error) {
 	permission := &model.ApiPermission{
-		ParentId: req.ParentId,
+		ParentID: req.ParentID,
 		Module:   req.Module,
 		Code:     req.Code,
 		Name:     req.Name,
@@ -76,56 +82,74 @@ func (s *apiPermissionService) Create(ctx context.Context, req *ApiPermissionSav
 		Sort:     req.Sort,
 		Status:   req.Status,
 		Remark:   req.Remark,
-		CreateBy: userId,
-		UpdateBy: userId,
+		CreateBy: userID,
+		UpdateBy: userID,
 	}
-	if err := s.validatePermission(ctx, permission, 0); err != nil {
+	err := s.writeTree(ctx, func(tx *gorm.DB) error {
+		if err := validatePermission(tx, permission, 0); err != nil {
+			return err
+		}
+		if err := tx.Create(permission).Error; err != nil {
+			return fmt.Errorf("创建 API 权限失败: %w", err)
+		}
+		return nil
+	})
+	if err != nil {
 		return nil, err
-	}
-	if err := s.db.WithContext(ctx).Create(permission).Error; err != nil {
-		return nil, fmt.Errorf("创建 API 权限失败: %w", err)
 	}
 	return permission, nil
 }
 
-func (s *apiPermissionService) Update(ctx context.Context, id int64, req *ApiPermissionSaveRequest, userId int64) error {
-	var existing model.ApiPermission
-	if err := s.db.WithContext(ctx).Where("id = ?", id).First(&existing).Error; err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return fmt.Errorf("API 权限不存在")
+// Update 在树写锁内校验并更新权限节点。
+func (s *apiPermissionService) Update(ctx context.Context, id int64, req *ApiPermissionSaveRequest, userID int64) error {
+	return s.writeTree(ctx, func(tx *gorm.DB) error {
+		var existing model.ApiPermission
+		if err := tx.Where("id = ?", id).First(&existing).Error; err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return apperrors.NewBusiness(apperrors.CodeNotFound, "API 权限不存在")
+			}
+			return fmt.Errorf("查询 API 权限失败: %w", err)
 		}
-		return fmt.Errorf("查询 API 权限失败: %w", err)
-	}
-	existing.ParentId = req.ParentId
-	existing.Module = req.Module
-	existing.Code = req.Code
-	existing.Name = req.Name
-	existing.NodeType = req.NodeType
-	existing.Action = normalizeAction(req.Code, req.Action)
-	existing.Method = strings.ToUpper(req.Method)
-	existing.Path = req.Path
-	existing.Sort = req.Sort
-	existing.Status = req.Status
-	existing.Remark = req.Remark
-	existing.UpdateBy = userId
-	if err := s.validatePermission(ctx, &existing, id); err != nil {
-		return err
-	}
-	if err := s.db.WithContext(ctx).Save(&existing).Error; err != nil {
-		return fmt.Errorf("更新 API 权限失败: %w", err)
-	}
-	return nil
+		existing.ParentID = req.ParentID
+		existing.Module = req.Module
+		existing.Code = req.Code
+		existing.Name = req.Name
+		existing.NodeType = req.NodeType
+		existing.Action = normalizeAction(req.Code, req.Action)
+		existing.Method = strings.ToUpper(req.Method)
+		existing.Path = req.Path
+		existing.Sort = req.Sort
+		existing.Status = req.Status
+		existing.Remark = req.Remark
+		existing.UpdateBy = userID
+		if err := validatePermission(tx, &existing, id); err != nil {
+			return err
+		}
+		if err := tx.Save(&existing).Error; err != nil {
+			return fmt.Errorf("更新 API 权限失败: %w", err)
+		}
+		return nil
+	})
 }
 
+// Delete 删除叶子权限并同步清理菜单、角色和用户关联。
 func (s *apiPermissionService) Delete(ctx context.Context, id int64) error {
-	var childCount int64
-	if err := s.db.WithContext(ctx).Model(&model.ApiPermission{}).Where("parent_id = ?", id).Count(&childCount).Error; err != nil {
-		return fmt.Errorf("检查子权限失败: %w", err)
-	}
-	if childCount > 0 {
-		return fmt.Errorf("存在子权限，无法删除")
-	}
-	if err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+	return s.writeTree(ctx, func(tx *gorm.DB) error {
+		// 锁定目标行，等待正在保存的手工授权完成后再删除关联。
+		err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("id=?", id).First(&model.ApiPermission{}).Error
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return apperrors.NewBusiness(apperrors.CodeNotFound, "API 权限不存在")
+		}
+		if err != nil {
+			return fmt.Errorf("锁定权限失败: %w", err)
+		}
+		var childCount int64
+		if err := tx.Model(&model.ApiPermission{}).Where("parent_id = ?", id).Count(&childCount).Error; err != nil {
+			return fmt.Errorf("检查子权限失败: %w", err)
+		}
+		if childCount > 0 {
+			return apperrors.NewBusiness(apperrors.CodeBadRequest, "存在子权限，无法删除")
+		}
 		if _, err := gorm.G[model.MMenuApiPermission](tx).Where("permission_id = ?", id).Delete(ctx); err != nil {
 			return fmt.Errorf("删除菜单 API 权限关联失败: %w", err)
 		}
@@ -139,48 +163,46 @@ func (s *apiPermissionService) Delete(ctx context.Context, id int64) error {
 			return fmt.Errorf("删除 API 权限失败: %w", err)
 		}
 		return nil
-	}); err != nil {
-		return err
-	}
-	return nil
+	})
 }
 
-func (s *apiPermissionService) GetRolePermissions(ctx context.Context, roleId int64) (*RolePermissionGrants, error) {
+// GetRolePermissions 分别读取角色的手工授权和菜单派生授权。
+func (s *apiPermissionService) GetRolePermissions(ctx context.Context, roleID int64) (*RolePermissionGrants, error) {
 	var rows []model.MRoleApiPermission
-	if err := s.db.WithContext(ctx).Where("role_id = ?", roleId).Find(&rows).Error; err != nil {
+	if err := s.db.WithContext(ctx).Where("role_id = ?", roleID).Find(&rows).Error; err != nil {
 		return nil, fmt.Errorf("查询角色 API 权限失败: %w", err)
 	}
-	grants := &RolePermissionGrants{ManualIds: []int64{}, DerivedIds: []int64{}}
+	grants := &RolePermissionGrants{ManualIDs: []int64{}, DerivedIDs: []int64{}}
 	for _, row := range rows {
 		if row.Source == model.PermissionSourceDerived {
-			grants.DerivedIds = append(grants.DerivedIds, row.PermissionId)
+			grants.DerivedIDs = append(grants.DerivedIDs, row.PermissionID)
 		} else {
-			grants.ManualIds = append(grants.ManualIds, row.PermissionId)
+			grants.ManualIDs = append(grants.ManualIDs, row.PermissionID)
 		}
 	}
 	return grants, nil
 }
 
-func (s *apiPermissionService) AssignRolePermissions(ctx context.Context, roleId int64, permissionIds []int64, userId int64) error {
-	var role model.Role
-	if err := s.db.WithContext(ctx).Where("id = ?", roleId).First(&role).Error; err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return fmt.Errorf("角色不存在")
+// AssignRolePermissions 在一个事务中全量替换角色的手工 API 授权。
+func (s *apiPermissionService) AssignRolePermissions(ctx context.Context, roleID int64, permissionIDs []int64, userID int64) error {
+	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		// 1：先锁定授权对象，等待前一次全量替换提交。
+		if _, err := lockRole(tx, roleID); err != nil {
+			return err
 		}
-		return fmt.Errorf("查询角色失败: %w", err)
-	}
-	_, normalizedIds, err := s.resolveAssignablePermissions(ctx, permissionIds)
-	if err != nil {
-		return err
-	}
-	if err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		// 2：在事务内校验并锁定有效权限，防止校验后被删除或停用。
+		normalizedIDs, err := resolveAssignablePermissions(tx, permissionIDs)
+		if err != nil {
+			return err
+		}
+		// 3：仅替换手工授权，保留菜单派生的记录。
 		if _, err := gorm.G[model.MRoleApiPermission](tx).
-			Where("role_id = ? AND source = ?", roleId, model.PermissionSourceManual).Delete(ctx); err != nil {
+			Where("role_id = ? AND source = ?", roleID, model.PermissionSourceManual).Delete(ctx); err != nil {
 			return fmt.Errorf("删除旧角色 API 权限失败: %w", err)
 		}
-		rows := make([]model.MRoleApiPermission, 0, len(normalizedIds))
-		for _, permissionId := range normalizedIds {
-			rows = append(rows, model.MRoleApiPermission{RoleId: roleId, PermissionId: permissionId, Source: model.PermissionSourceManual, CreateBy: userId, UpdateBy: userId})
+		rows := make([]model.MRoleApiPermission, 0, len(normalizedIDs))
+		for _, permissionID := range normalizedIDs {
+			rows = append(rows, model.MRoleApiPermission{RoleID: roleID, PermissionID: permissionID, Source: model.PermissionSourceManual, CreateBy: userID, UpdateBy: userID})
 		}
 		if len(rows) > 0 {
 			if err := tx.Create(&rows).Error; err != nil {
@@ -188,40 +210,42 @@ func (s *apiPermissionService) AssignRolePermissions(ctx context.Context, roleId
 			}
 		}
 		return nil
-	}); err != nil {
-		return err
-	}
-	return nil
+	})
 }
 
-func (s *apiPermissionService) GetUserPermissionIds(ctx context.Context, actorID int64, userId int64) ([]int64, error) {
+// GetUserPermissionIDs 查询操作者数据范围内指定用户的直接授权。
+func (s *apiPermissionService) GetUserPermissionIDs(ctx context.Context, actorID int64, userID int64) ([]int64, error) {
 	var rows []model.MUserApiPermission
-	if err := s.db.WithContext(ctx).Where("user_id = ? AND user_id IN (?)", userId, scopedUsers(s.db.WithContext(ctx), actorID).Select("id")).Find(&rows).Error; err != nil {
+	if err := s.db.WithContext(ctx).Where("user_id = ? AND user_id IN (?)", userID, scopedUsers(s.db.WithContext(ctx), actorID).Select("id")).Find(&rows).Error; err != nil {
 		return nil, fmt.Errorf("查询用户 API 权限失败: %w", err)
 	}
 	ids := make([]int64, 0, len(rows))
 	for _, row := range rows {
-		ids = append(ids, row.PermissionId)
+		ids = append(ids, row.PermissionID)
 	}
 	return ids, nil
 }
 
-func (s *apiPermissionService) AssignUserPermissions(ctx context.Context, targetUserId int64, permissionIds []int64, operatorId int64) error {
-	_, normalizedIds, err := s.resolveAssignablePermissions(ctx, permissionIds)
-	if err != nil {
-		return err
-	}
-	if err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if err := lockVisibleUsers(tx, operatorId, []int64{targetUserId}); err != nil {
+// AssignUserPermissions 在一个事务中全量替换用户的手工 API 授权。
+func (s *apiPermissionService) AssignUserPermissions(ctx context.Context, targetUserID int64, permissionIDs []int64, operatorID int64) error {
+	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		// 1：先锁定授权对象，等待前一次全量替换提交。
+		if err := lockVisibleUsers(tx, operatorID, []int64{targetUserID}); err != nil {
 			return err
 		}
+		// 2：在事务内校验并锁定有效权限，防止校验后被删除或停用。
+		normalizedIDs, err := resolveAssignablePermissions(tx, permissionIDs)
+		if err != nil {
+			return err
+		}
+		// 3：仅替换手工授权，保留菜单派生的记录。
 		if _, err := gorm.G[model.MUserApiPermission](tx).
-			Where("user_id = ? AND source = ?", targetUserId, model.PermissionSourceManual).Delete(ctx); err != nil {
+			Where("user_id = ? AND source = ?", targetUserID, model.PermissionSourceManual).Delete(ctx); err != nil {
 			return fmt.Errorf("删除旧用户 API 权限失败: %w", err)
 		}
-		rows := make([]model.MUserApiPermission, 0, len(normalizedIds))
-		for _, permissionId := range normalizedIds {
-			rows = append(rows, model.MUserApiPermission{UserId: targetUserId, PermissionId: permissionId, Source: model.PermissionSourceManual, CreateBy: operatorId, UpdateBy: operatorId})
+		rows := make([]model.MUserApiPermission, 0, len(normalizedIDs))
+		for _, permissionID := range normalizedIDs {
+			rows = append(rows, model.MUserApiPermission{UserID: targetUserID, PermissionID: permissionID, Source: model.PermissionSourceManual, CreateBy: operatorID, UpdateBy: operatorID})
 		}
 		if len(rows) > 0 {
 			if err := tx.Create(&rows).Error; err != nil {
@@ -229,85 +253,84 @@ func (s *apiPermissionService) AssignUserPermissions(ctx context.Context, target
 			}
 		}
 		return nil
-	}); err != nil {
-		return err
-	}
-	return nil
+	})
 }
 
-func (s *apiPermissionService) validatePermission(ctx context.Context, permission *model.ApiPermission, selfId int64) error {
-	if permission.ID != 0 && permission.ParentId == permission.ID {
-		return fmt.Errorf("不能将自己设置为父级权限")
+// writeTree 让权限树修改和菜单映射共用已有写锁，避免删除后重新写入悬空关联。
+func (s *apiPermissionService) writeTree(ctx context.Context, write func(*gorm.DB) error) error {
+	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := lockMenuGrants(tx); err != nil {
+			return err
+		}
+		return write(tx)
+	})
+}
+
+// validatePermission 在写事务内校验父链和权限编码唯一性。
+func validatePermission(tx *gorm.DB, permission *model.ApiPermission, selfID int64) error {
+	if permission.ID != 0 && permission.ParentID == permission.ID {
+		return apperrors.NewBusiness(apperrors.CodeBadRequest, "不能将自己设置为父级权限")
 	}
-	if err := s.validateParentChain(ctx, permission.ParentId, selfId); err != nil {
+	if err := validateParentChain(tx, permission.ParentID, selfID); err != nil {
 		return err
 	}
 	var count int64
-	query := s.db.WithContext(ctx).Model(&model.ApiPermission{}).Where("code = ?", permission.Code)
-	if selfId != 0 {
-		query = query.Where("id != ?", selfId)
+	query := tx.Model(&model.ApiPermission{}).Where("code = ?", permission.Code)
+	if selfID != 0 {
+		query = query.Where("id != ?", selfID)
 	}
 	if err := query.Count(&count).Error; err != nil {
 		return fmt.Errorf("检查权限标识失败: %w", err)
 	}
 	if count > 0 {
-		return fmt.Errorf("权限标识已存在")
+		return apperrors.NewBusiness(apperrors.CodeBadRequest, "权限标识已存在")
 	}
 	return nil
 }
 
-func (s *apiPermissionService) validateParentChain(ctx context.Context, parentId int64, selfId int64) error {
+// validateParentChain 沿父链检查孤立节点和循环引用。
+func validateParentChain(tx *gorm.DB, parentID int64, selfID int64) error {
 	visited := make(map[int64]struct{})
-	for parentId != 0 {
-		if _, ok := visited[parentId]; ok {
-			return fmt.Errorf("父级权限存在循环引用")
+	for parentID != 0 {
+		if _, ok := visited[parentID]; ok {
+			return apperrors.NewBusiness(apperrors.CodeBadRequest, "父级权限存在循环引用")
 		}
-		visited[parentId] = struct{}{}
-		if selfId != 0 && parentId == selfId {
-			return fmt.Errorf("不能将自己的下级设置为父级权限")
+		visited[parentID] = struct{}{}
+		if selfID != 0 && parentID == selfID {
+			return apperrors.NewBusiness(apperrors.CodeBadRequest, "不能将自己的下级设置为父级权限")
 		}
 		var parent model.ApiPermission
-		if err := s.db.WithContext(ctx).Where("id = ?", parentId).First(&parent).Error; err != nil {
+		if err := tx.Where("id = ?", parentID).First(&parent).Error; err != nil {
 			if errors.Is(err, gorm.ErrRecordNotFound) {
-				return fmt.Errorf("父级权限不存在")
+				return apperrors.NewBusiness(apperrors.CodeBadRequest, "父级权限不存在")
 			}
 			return fmt.Errorf("查询父级权限失败: %w", err)
 		}
-		parentId = parent.ParentId
+		parentID = parent.ParentID
 	}
 	return nil
 }
 
-func (s *apiPermissionService) resolveAssignablePermissions(ctx context.Context, permissionIds []int64) ([]model.ApiPermission, []int64, error) {
-	if len(permissionIds) == 0 {
-		return nil, nil, nil
-	}
-	uniqueIds := make([]int64, 0, len(permissionIds))
-	seen := make(map[int64]struct{}, len(permissionIds))
-	for _, id := range permissionIds {
-		if id == 0 {
-			continue
-		}
-		if _, ok := seen[id]; ok {
-			continue
-		}
-		seen[id] = struct{}{}
-		uniqueIds = append(uniqueIds, id)
+// resolveAssignablePermissions 按 ID 顺序锁定权限，并归并被上级权限覆盖的记录。
+func resolveAssignablePermissions(tx *gorm.DB, permissionIDs []int64) ([]int64, error) {
+	uniqueIDs := uniqueInt64(permissionIDs)
+	if len(uniqueIDs) == 0 {
+		return nil, nil
 	}
 	var permissions []model.ApiPermission
-	if err := s.db.WithContext(ctx).Where("id IN ? AND status = 0", uniqueIds).Find(&permissions).Error; err != nil {
-		return nil, nil, fmt.Errorf("查询 API 权限失败: %w", err)
+	if err := tx.Clauses(clause.Locking{Strength: "SHARE"}).Order("id").Where("id IN ? AND status = 0", uniqueIDs).Find(&permissions).Error; err != nil {
+		return nil, fmt.Errorf("查询 API 权限失败: %w", err)
 	}
-	if len(permissions) != len(uniqueIds) {
-		return nil, nil, fmt.Errorf("存在无效或停用的 API 权限")
+	if len(permissions) != len(uniqueIDs) {
+		return nil, apperrors.NewBusiness(apperrors.CodeBadRequest, "存在无效或停用的 API 权限")
 	}
 	normalized := normalizeCoveredPermissions(permissions)
-	normalizedIds := make([]int64, 0, len(normalized))
+	normalizedIDs := make([]int64, 0, len(normalized))
 	for _, item := range normalized {
-		normalizedIds = append(normalizedIds, item.ID)
+		normalizedIDs = append(normalizedIDs, item.ID)
 	}
-	sort.Slice(normalizedIds, func(i, j int) bool { return normalizedIds[i] < normalizedIds[j] })
-	return normalized, normalizedIds, nil
+	sort.Slice(normalizedIDs, func(i, j int) bool { return normalizedIDs[i] < normalizedIDs[j] })
+	return normalizedIDs, nil
 }
 
 func uniqueInt64(values []int64) []int64 {
@@ -369,10 +392,10 @@ func normalizeAction(code, action string) string {
 	return action
 }
 
-func buildApiPermissionTree(permissions []model.ApiPermission, parentId int64) []*ApiPermissionTree {
+func buildApiPermissionTree(permissions []model.ApiPermission, parentID int64) []*ApiPermissionTree {
 	tree := make([]*ApiPermissionTree, 0)
 	for _, permission := range permissions {
-		if permission.ParentId != parentId {
+		if permission.ParentID != parentID {
 			continue
 		}
 		node := &ApiPermissionTree{

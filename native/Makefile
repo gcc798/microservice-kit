@@ -30,18 +30,22 @@ init-config:
 	done
 	@echo "已从 example 配置创建缺失的 dev/prod 文件"
 
-# 生成 Swagger 文档
+# 使用当前 Go 工具链编译固定版本的 swag，确保能解析同版本标准库。
+SWAG := go run github.com/swaggo/swag/cmd/swag@v1.16.6
 swagger:
-	@swag init -g main.go -d application/gateway,application/iam,application/system,application/resource,internal/httpresponse,internal/utils -o internal/openapi --parseDependency --parseInternal
+	@$(SWAG) init -g main.go -d application/gateway,application/iam,application/system,application/resource,internal/httpresponse,internal/utils -o internal/openapi --parseDependency --parseInternal
 	@echo "✅ Swagger 文档已生成: internal/openapi/"
 
+# 生成和校验共用同一流程，统一 gRPC 存根中的空接口写法。
+PROTO_OUT := .
 proto:
-	@protoc -I . --go_out=. --go_opt=module=github.com/gcc798/microservice-kit --go-grpc_out=. --go-grpc_opt=module=github.com/gcc798/microservice-kit api/iam/v1/iam.proto api/system/v1/system.proto api/resource/v1/resource.proto api/realtime/v1/realtime.proto
+	@protoc -I . --go_out="$(PROTO_OUT)" --go_opt=module=github.com/gcc798/microservice-kit --go-grpc_out="$(PROTO_OUT)" --go-grpc_opt=module=github.com/gcc798/microservice-kit api/iam/v1/iam.proto api/system/v1/system.proto api/resource/v1/resource.proto api/realtime/v1/realtime.proto
+	@gofmt -w -r 'interface{} -> any' "$(PROTO_OUT)"/internal/api/*/v1/*_grpc.pb.go
 
 proto-check:
 	@set -e; tmp_dir=$$(mktemp -d); \
 	trap 'rm -rf "$$tmp_dir"' EXIT; \
-	protoc -I . --go_out="$$tmp_dir" --go_opt=module=github.com/gcc798/microservice-kit --go-grpc_out="$$tmp_dir" --go-grpc_opt=module=github.com/gcc798/microservice-kit api/iam/v1/iam.proto api/system/v1/system.proto api/resource/v1/resource.proto api/realtime/v1/realtime.proto; \
+	$(MAKE) --no-print-directory proto PROTO_OUT="$$tmp_dir"; \
 	diff -ru internal/api/iam/v1/iam.pb.go "$$tmp_dir/internal/api/iam/v1/iam.pb.go"; \
 	diff -ru internal/api/iam/v1/iam_grpc.pb.go "$$tmp_dir/internal/api/iam/v1/iam_grpc.pb.go"; \
 	diff -ru internal/api/system/v1/system.pb.go "$$tmp_dir/internal/api/system/v1/system.pb.go"; \
@@ -54,7 +58,7 @@ proto-check:
 swagger-check:
 	@set -e; tmp_dir=$$(mktemp -d); \
 	trap 'rm -rf "$$tmp_dir"' EXIT; \
-	swag init -g main.go -d application/gateway,application/iam,application/system,application/resource,internal/httpresponse,internal/utils -o "$$tmp_dir/openapi" --parseDependency --parseInternal >/dev/null; \
+	$(SWAG) init -g main.go -d application/gateway,application/iam,application/system,application/resource,internal/httpresponse,internal/utils -o "$$tmp_dir/openapi" --parseDependency --parseInternal >/dev/null; \
 	for file in docs.go swagger.json swagger.yaml; do diff -u internal/openapi/$$file "$$tmp_dir/openapi/$$file"; done
 
 # 格式化 Swagger 注释

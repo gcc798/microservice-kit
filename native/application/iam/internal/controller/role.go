@@ -7,10 +7,10 @@ import (
 	"github.com/gcc798/microservice-kit/application/iam/internal/domain/model"
 	"github.com/gcc798/microservice-kit/application/iam/internal/request"
 	"github.com/gcc798/microservice-kit/application/iam/internal/response"
-	"github.com/gcc798/microservice-kit/internal/logger"
+
 	_ "github.com/gcc798/microservice-kit/internal/utils/pagination"
+	"github.com/gcc798/microservice-kit/internal/validator"
 	"github.com/labstack/echo/v5"
-	"go.uber.org/zap"
 )
 
 // RoleController 角色控制器接口
@@ -32,14 +32,12 @@ type RoleController interface {
 
 type roleController struct {
 	roleService iam.RoleService
-	logger      logger.Logger
 }
 
-// NewRoleController 创建组件实例。
-func NewRoleController(service iam.RoleService, log logger.Logger) RoleController {
+// NewRoleController 创建角色与成员管理处理器。
+func NewRoleController(service iam.RoleService) RoleController {
 	return &roleController{
 		roleService: service,
-		logger:      log,
 	}
 }
 
@@ -58,11 +56,11 @@ func NewRoleController(service iam.RoleService, log logger.Logger) RoleControlle
 func (c *roleController) CreateRole(ctx *echo.Context) {
 	var req request.CreateRoleRequest
 	if err := ctx.Bind(&req); err != nil {
-		response.BadRequest(ctx, "参数错误: "+err.Error())
+		response.BadRequest(ctx, validator.Translate(err))
 		return
 	}
 
-	userId := ctx.Get("userId")
+	userID := ctx.Get("userId")
 
 	role := &model.Role{
 		RoleKey:   req.RoleKey,
@@ -73,11 +71,10 @@ func (c *roleController) CreateRole(ctx *echo.Context) {
 		IsSystem:  false,
 		Remark:    req.Remark,
 	}
-	role.CreateBy = userId.(int64)
+	role.CreateBy = userID.(int64)
 
 	if err := c.roleService.Create(ctx.Request().Context(), role); err != nil {
-		c.logger.Error("创建角色失败", zap.Error(err))
-		response.InternalServerError(ctx, "创建角色失败: "+err.Error())
+		response.Error(ctx, err)
 		return
 	}
 
@@ -98,8 +95,8 @@ func (c *roleController) CreateRole(ctx *echo.Context) {
 //	@Failure		400				{object}	response.Response	"参数错误"
 //	@Router			/api/v1/role/{roleId} [put]
 func (c *roleController) UpdateRole(ctx *echo.Context) {
-	roleIdStr := ctx.Param("roleId")
-	roleId, err := strconv.ParseInt(roleIdStr, 10, 64)
+	roleIDStr := ctx.Param("roleId")
+	roleID, err := strconv.ParseInt(roleIDStr, 10, 64)
 	if err != nil {
 		response.BadRequest(ctx, "角色ID格式错误")
 		return
@@ -107,26 +104,25 @@ func (c *roleController) UpdateRole(ctx *echo.Context) {
 
 	var req request.UpdateRoleRequest
 	if err := ctx.Bind(&req); err != nil {
-		response.BadRequest(ctx, "参数错误: "+err.Error())
+		response.BadRequest(ctx, validator.Translate(err))
 		return
 	}
-	req.RoleId = roleId
+	req.RoleID = roleID
 
-	userId := ctx.Get("userId")
+	userID := ctx.Get("userId")
 
 	role := &model.Role{
-		ID:        req.RoleId,
+		ID:        req.RoleID,
 		RoleName:  req.RoleName,
 		Sort:      req.Sort,
 		Status:    req.Status,
 		DataScope: req.DataScope,
 		Remark:    req.Remark,
 	}
-	role.UpdateBy = userId.(int64)
+	role.UpdateBy = userID.(int64)
 
 	if err := c.roleService.Update(ctx.Request().Context(), role); err != nil {
-		c.logger.Error("更新角色失败", zap.Error(err))
-		response.InternalServerError(ctx, "更新角色失败: "+err.Error())
+		response.Error(ctx, err)
 		return
 	}
 
@@ -146,16 +142,15 @@ func (c *roleController) UpdateRole(ctx *echo.Context) {
 //	@Failure		400				{object}	response.Response	"参数错误"
 //	@Router			/api/v1/role/{roleId} [delete]
 func (c *roleController) DeleteRole(ctx *echo.Context) {
-	roleIdStr := ctx.Param("roleId")
-	roleId, err := strconv.ParseInt(roleIdStr, 10, 64)
+	roleIDStr := ctx.Param("roleId")
+	roleID, err := strconv.ParseInt(roleIDStr, 10, 64)
 	if err != nil {
 		response.BadRequest(ctx, "角色ID格式错误")
 		return
 	}
 
-	if err := c.roleService.Delete(ctx.Request().Context(), roleId); err != nil {
-		c.logger.Error("删除角色失败", zap.Error(err))
-		response.InternalServerError(ctx, "删除角色失败: "+err.Error())
+	if err := c.roleService.Delete(ctx.Request().Context(), roleID); err != nil {
+		response.Error(ctx, err)
 		return
 	}
 
@@ -175,17 +170,16 @@ func (c *roleController) DeleteRole(ctx *echo.Context) {
 //	@Failure		400				{object}	response.Response	"参数错误"
 //	@Router			/api/v1/role/{roleId} [get]
 func (c *roleController) GetRole(ctx *echo.Context) {
-	roleIdStr := ctx.Param("roleId")
-	roleId, err := strconv.ParseInt(roleIdStr, 10, 64)
+	roleIDStr := ctx.Param("roleId")
+	roleID, err := strconv.ParseInt(roleIDStr, 10, 64)
 	if err != nil {
 		response.BadRequest(ctx, "角色ID格式错误")
 		return
 	}
 
-	role, err := c.roleService.GetById(ctx.Request().Context(), roleId)
+	role, err := c.roleService.GetByID(ctx.Request().Context(), roleID)
 	if err != nil {
-		c.logger.Error("获取角色详情失败", zap.Error(err))
-		response.InternalServerError(ctx, "获取角色详情失败: "+err.Error())
+		response.Error(ctx, err)
 		return
 	}
 
@@ -206,14 +200,13 @@ func (c *roleController) GetRole(ctx *echo.Context) {
 func (c *roleController) PageRole(ctx *echo.Context) {
 	var req request.PageRoleRequest
 	if err := ctx.Bind(&req); err != nil {
-		response.BadRequest(ctx, "参数错误: "+err.Error())
+		response.BadRequest(ctx, validator.Translate(err))
 		return
 	}
 
 	page, err := c.roleService.Page(ctx.Request().Context(), req.PageNum, req.PageSize, req.RoleName, req.Status)
 	if err != nil {
-		c.logger.Error("分页查询角色列表失败", zap.Error(err))
-		response.InternalServerError(ctx, "分页查询角色列表失败: "+err.Error())
+		response.Error(ctx, err)
 		return
 	}
 
@@ -235,13 +228,12 @@ func (c *roleController) PageRole(ctx *echo.Context) {
 func (c *roleController) AssignRoleToUser(ctx *echo.Context) {
 	var req request.AssignRoleToUserRequest
 	if err := ctx.Bind(&req); err != nil {
-		response.BadRequest(ctx, "参数错误: "+err.Error())
+		response.BadRequest(ctx, validator.Translate(err))
 		return
 	}
 
-	if err := c.roleService.AssignRoleToUser(ctx.Request().Context(), currentUserId(ctx), req.UserId.Int64(), req.RoleId.Int64()); err != nil {
-		c.logger.Error("为用户分配角色失败", zap.Error(err))
-		response.InternalServerError(ctx, "为用户分配角色失败: "+err.Error())
+	if err := c.roleService.AssignRoleToUser(ctx.Request().Context(), currentUserID(ctx), req.UserID.Int64(), req.RoleID.Int64()); err != nil {
+		response.Error(ctx, err)
 		return
 	}
 
@@ -262,23 +254,22 @@ func (c *roleController) AssignRoleToUser(ctx *echo.Context) {
 //	@Failure		400				{object}	response.Response	"参数错误"
 //	@Router			/api/v1/role/remove [delete]
 func (c *roleController) RemoveRoleFromUser(ctx *echo.Context) {
-	userIdStr := ctx.QueryParam("userId")
-	roleIdStr := ctx.QueryParam("roleId")
+	userIDStr := ctx.QueryParam("userId")
+	roleIDStr := ctx.QueryParam("roleId")
 
-	userId, err := strconv.ParseInt(userIdStr, 10, 64)
+	userID, err := strconv.ParseInt(userIDStr, 10, 64)
 	if err != nil {
 		response.BadRequest(ctx, "用户ID格式错误")
 		return
 	}
-	roleId, err := strconv.ParseInt(roleIdStr, 10, 64)
+	roleID, err := strconv.ParseInt(roleIDStr, 10, 64)
 	if err != nil {
 		response.BadRequest(ctx, "角色ID格式错误")
 		return
 	}
 
-	if err := c.roleService.RemoveRoleFromUser(ctx.Request().Context(), currentUserId(ctx), userId, roleId); err != nil {
-		c.logger.Error("移除用户角色失败", zap.Error(err))
-		response.InternalServerError(ctx, "移除用户角色失败: "+err.Error())
+	if err := c.roleService.RemoveRoleFromUser(ctx.Request().Context(), currentUserID(ctx), userID, roleID); err != nil {
+		response.Error(ctx, err)
 		return
 	}
 
@@ -298,18 +289,17 @@ func (c *roleController) RemoveRoleFromUser(ctx *echo.Context) {
 //	@Failure		400				{object}	response.Response	"参数错误"
 //	@Router			/api/v1/role/user [get]
 func (c *roleController) GetUserRoles(ctx *echo.Context) {
-	userIdStr := ctx.QueryParam("userId")
+	userIDStr := ctx.QueryParam("userId")
 
-	userId, err := strconv.ParseInt(userIdStr, 10, 64)
+	userID, err := strconv.ParseInt(userIDStr, 10, 64)
 	if err != nil {
 		response.BadRequest(ctx, "用户ID格式错误")
 		return
 	}
 
-	roles, err := c.roleService.GetUserRoles(ctx.Request().Context(), currentUserId(ctx), userId)
+	roles, err := c.roleService.GetUserRoles(ctx.Request().Context(), currentUserID(ctx), userID)
 	if err != nil {
-		c.logger.Error("获取用户角色失败", zap.Error(err))
-		response.InternalServerError(ctx, "获取用户角色失败: "+err.Error())
+		response.Error(ctx, err)
 		return
 	}
 
@@ -326,16 +316,15 @@ func (c *roleController) GetUserRoles(ctx *echo.Context) {
 //	@Success 200 {object} response.Response{data=[]model.User}
 //	@Router /api/v1/role/{roleId}/users [get]
 func (c *roleController) GetRoleUsers(ctx *echo.Context) {
-	roleId, err := strconv.ParseInt(ctx.Param("roleId"), 10, 64)
+	roleID, err := strconv.ParseInt(ctx.Param("roleId"), 10, 64)
 	if err != nil {
 		response.BadRequest(ctx, "角色ID格式错误")
 		return
 	}
 
-	users, err := c.roleService.GetRoleUsers(ctx.Request().Context(), currentUserId(ctx), roleId)
+	users, err := c.roleService.GetRoleUsers(ctx.Request().Context(), currentUserID(ctx), roleID)
 	if err != nil {
-		c.logger.Error("获取角色用户失败", zap.Error(err))
-		response.InternalServerError(ctx, "获取角色用户失败: "+err.Error())
+		response.Error(ctx, err)
 		return
 	}
 
@@ -354,7 +343,7 @@ func (c *roleController) GetRoleUsers(ctx *echo.Context) {
 //	@Success 200 {object} response.Response
 //	@Router /api/v1/role/{roleId}/users [post]
 func (c *roleController) AssignUsersToRole(ctx *echo.Context) {
-	roleId, err := strconv.ParseInt(ctx.Param("roleId"), 10, 64)
+	roleID, err := strconv.ParseInt(ctx.Param("roleId"), 10, 64)
 	if err != nil {
 		response.BadRequest(ctx, "角色ID格式错误")
 		return
@@ -362,13 +351,12 @@ func (c *roleController) AssignUsersToRole(ctx *echo.Context) {
 
 	var req request.BatchRoleUsersRequest
 	if err := ctx.Bind(&req); err != nil {
-		response.BadRequest(ctx, "参数错误: "+err.Error())
+		response.BadRequest(ctx, validator.Translate(err))
 		return
 	}
 
-	if err := c.roleService.AssignUsersToRole(ctx.Request().Context(), roleId, toInt64IDs(req.UserIds), currentUserId(ctx)); err != nil {
-		c.logger.Error("批量为角色添加用户失败", zap.Error(err))
-		response.InternalServerError(ctx, "批量为角色添加用户失败: "+err.Error())
+	if err := c.roleService.AssignUsersToRole(ctx.Request().Context(), roleID, toInt64IDs(req.UserIDs), currentUserID(ctx)); err != nil {
+		response.Error(ctx, err)
 		return
 	}
 
@@ -387,7 +375,7 @@ func (c *roleController) AssignUsersToRole(ctx *echo.Context) {
 //	@Success 200 {object} response.Response
 //	@Router /api/v1/role/{roleId}/users [delete]
 func (c *roleController) RemoveUsersFromRole(ctx *echo.Context) {
-	roleId, err := strconv.ParseInt(ctx.Param("roleId"), 10, 64)
+	roleID, err := strconv.ParseInt(ctx.Param("roleId"), 10, 64)
 	if err != nil {
 		response.BadRequest(ctx, "角色ID格式错误")
 		return
@@ -395,13 +383,12 @@ func (c *roleController) RemoveUsersFromRole(ctx *echo.Context) {
 
 	var req request.BatchRoleUsersRequest
 	if err := ctx.Bind(&req); err != nil {
-		response.BadRequest(ctx, "参数错误: "+err.Error())
+		response.BadRequest(ctx, validator.Translate(err))
 		return
 	}
 
-	if err := c.roleService.RemoveUsersFromRole(ctx.Request().Context(), currentUserId(ctx), roleId, toInt64IDs(req.UserIds)); err != nil {
-		c.logger.Error("批量移除角色用户失败", zap.Error(err))
-		response.InternalServerError(ctx, "批量移除角色用户失败: "+err.Error())
+	if err := c.roleService.RemoveUsersFromRole(ctx.Request().Context(), currentUserID(ctx), roleID, toInt64IDs(req.UserIDs)); err != nil {
+		response.Error(ctx, err)
 		return
 	}
 
@@ -426,23 +413,22 @@ func toInt64IDs(ids []request.Int64ID) []int64 {
 //	@Success 200 {object} response.Response{data=[]int64}
 //	@Router /api/v1/role/{roleId}/menus [get]
 func (c *roleController) GetRoleMenus(ctx *echo.Context) {
-	roleIdStr := ctx.Param("roleId")
-	roleId, err := strconv.ParseInt(roleIdStr, 10, 64)
+	roleIDStr := ctx.Param("roleId")
+	roleID, err := strconv.ParseInt(roleIDStr, 10, 64)
 	if err != nil {
 		response.BadRequest(ctx, "角色ID格式错误")
 		return
 	}
-	menus, err := c.roleService.GetRoleMenus(ctx.Request().Context(), roleId)
+	menus, err := c.roleService.GetRoleMenus(ctx.Request().Context(), roleID)
 	if err != nil {
-		c.logger.Error("获取角色菜单失败", zap.Error(err))
-		response.InternalServerError(ctx, "获取角色菜单失败: "+err.Error())
+		response.Error(ctx, err)
 		return
 	}
-	menuIds := make([]int64, 0, len(menus))
+	menuIDs := make([]int64, 0, len(menus))
 	for _, menu := range menus {
-		menuIds = append(menuIds, menu.ID)
+		menuIDs = append(menuIDs, menu.ID)
 	}
-	response.Success(ctx, menuIds)
+	response.Success(ctx, menuIDs)
 }
 
 // AssignRoleMenus 分配角色菜单
@@ -457,20 +443,19 @@ func (c *roleController) GetRoleMenus(ctx *echo.Context) {
 //	@Success 200 {object} response.Response
 //	@Router /api/v1/role/{roleId}/menus [post]
 func (c *roleController) AssignRoleMenus(ctx *echo.Context) {
-	roleIdStr := ctx.Param("roleId")
-	roleId, err := strconv.ParseInt(roleIdStr, 10, 64)
+	roleIDStr := ctx.Param("roleId")
+	roleID, err := strconv.ParseInt(roleIDStr, 10, 64)
 	if err != nil {
 		response.BadRequest(ctx, "角色ID格式错误")
 		return
 	}
 	var req request.AssignRoleMenusRequest
 	if err := ctx.Bind(&req); err != nil {
-		response.BadRequest(ctx, "参数错误: "+err.Error())
+		response.BadRequest(ctx, validator.Translate(err))
 		return
 	}
-	if err := c.roleService.AssignMenusToRole(ctx.Request().Context(), roleId, toInt64IDs(req.MenuIds)); err != nil {
-		c.logger.Error("分配角色菜单失败", zap.Error(err))
-		response.InternalServerError(ctx, "分配角色菜单失败: "+err.Error())
+	if err := c.roleService.AssignMenusToRole(ctx.Request().Context(), roleID, toInt64IDs(req.MenuIDs)); err != nil {
+		response.Error(ctx, err)
 		return
 	}
 	response.Success(ctx, nil)

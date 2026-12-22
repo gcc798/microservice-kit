@@ -59,7 +59,7 @@ func TestStringIDConverter_PathParam(t *testing.T) {
 				assert.Equal(t, 400, w.Code)
 			} else {
 				assert.Equal(t, 200, w.Code)
-				var response map[string]interface{}
+				var response map[string]any
 				json.Unmarshal(w.Body.Bytes(), &response)
 				// JSON numbers are float64 by default
 				assert.Equal(t, float64(tt.expected), response["id"])
@@ -72,28 +72,28 @@ func TestStringIDConverter_JSONBody_SingleID(t *testing.T) {
 
 	tests := []struct {
 		name     string
-		body     map[string]interface{}
-		expected map[string]interface{}
+		body     map[string]any
+		expected map[string]any
 	}{
 		{
 			name: "Mixed string and number IDs",
-			body: map[string]interface{}{
+			body: map[string]any{
 				"userId": "1234567890123456789",
 				"orgId":  123,
 			},
-			expected: map[string]interface{}{
+			expected: map[string]any{
 				"userId": float64(1234567890123456789),
 				"orgId":  float64(123),
 			},
 		},
 		{
 			name: "Non-ID fields unchanged",
-			body: map[string]interface{}{
+			body: map[string]any{
 				"userId":   "1234567890123456789",
 				"userName": "test",
 				"age":      "25",
 			},
-			expected: map[string]interface{}{
+			expected: map[string]any{
 				"userId":   float64(1234567890123456789),
 				"userName": "test",
 				"age":      "25",
@@ -106,7 +106,7 @@ func TestStringIDConverter_JSONBody_SingleID(t *testing.T) {
 			r := httpx.NewRouter(echo.New())
 			r.Use(StringIDConverter())
 			r.POST("/test", func(c *echo.Context) {
-				var body map[string]interface{}
+				var body map[string]any
 				if err := c.Bind(&body); err != nil {
 					c.JSON(400, map[string]any{"error": err.Error()})
 					return
@@ -121,7 +121,7 @@ func TestStringIDConverter_JSONBody_SingleID(t *testing.T) {
 			r.ServeHTTP(w, req)
 
 			assert.Equal(t, 200, w.Code)
-			var response map[string]interface{}
+			var response map[string]any
 			json.Unmarshal(w.Body.Bytes(), &response)
 			assert.Equal(t, tt.expected, response)
 		})
@@ -132,16 +132,16 @@ func TestStringIDConverter_JSONBody_IDArray(t *testing.T) {
 
 	tests := []struct {
 		name     string
-		body     map[string]interface{}
-		expected map[string]interface{}
+		body     map[string]any
+		expected map[string]any
 	}{
 		{
 			name: "Mixed string and number ID array",
-			body: map[string]interface{}{
-				"ids": []interface{}{"1234567890123456789", 123},
+			body: map[string]any{
+				"ids": []any{"1234567890123456789", 123},
 			},
-			expected: map[string]interface{}{
-				"ids": []interface{}{float64(1234567890123456789), float64(123)},
+			expected: map[string]any{
+				"ids": []any{float64(1234567890123456789), float64(123)},
 			},
 		},
 	}
@@ -151,7 +151,7 @@ func TestStringIDConverter_JSONBody_IDArray(t *testing.T) {
 			r := httpx.NewRouter(echo.New())
 			r.Use(StringIDConverter())
 			r.POST("/test", func(c *echo.Context) {
-				var body map[string]interface{}
+				var body map[string]any
 				if err := c.Bind(&body); err != nil {
 					c.JSON(400, map[string]any{"error": err.Error()})
 					return
@@ -166,7 +166,7 @@ func TestStringIDConverter_JSONBody_IDArray(t *testing.T) {
 			r.ServeHTTP(w, req)
 
 			assert.Equal(t, 200, w.Code)
-			var response map[string]interface{}
+			var response map[string]any
 			json.Unmarshal(w.Body.Bytes(), &response)
 			assert.Equal(t, tt.expected, response)
 		})
@@ -175,32 +175,32 @@ func TestStringIDConverter_JSONBody_IDArray(t *testing.T) {
 
 func TestStringIDConverter_JSONBody_NestedObjects(t *testing.T) {
 
-	body := map[string]interface{}{
-		"user": map[string]interface{}{
+	body := map[string]any{
+		"user": map[string]any{
 			"id":    "1234567890123456789",
 			"orgId": "2234567890123456789",
 		},
-		"roles": []interface{}{
-			map[string]interface{}{"roleId": "111111111111111111"},
-			map[string]interface{}{"roleId": "222222222222222222"},
+		"roles": []any{
+			map[string]any{"roleId": "111111111111111111"},
+			map[string]any{"roleId": "222222222222222222"},
 		},
 	}
 
-	expected := map[string]interface{}{
-		"user": map[string]interface{}{
+	expected := map[string]any{
+		"user": map[string]any{
 			"id":    float64(1234567890123456789),
 			"orgId": float64(2234567890123456789),
 		},
-		"roles": []interface{}{
-			map[string]interface{}{"roleId": float64(111111111111111111)},
-			map[string]interface{}{"roleId": float64(222222222222222222)},
+		"roles": []any{
+			map[string]any{"roleId": float64(111111111111111111)},
+			map[string]any{"roleId": float64(222222222222222222)},
 		},
 	}
 
 	r := httpx.NewRouter(echo.New())
 	r.Use(StringIDConverter())
 	r.POST("/test", func(c *echo.Context) {
-		var body map[string]interface{}
+		var body map[string]any
 		if err := c.Bind(&body); err != nil {
 			c.JSON(400, map[string]any{"error": err.Error()})
 			return
@@ -215,7 +215,7 @@ func TestStringIDConverter_JSONBody_NestedObjects(t *testing.T) {
 	r.ServeHTTP(w, req)
 
 	assert.Equal(t, 200, w.Code)
-	var response map[string]interface{}
+	var response map[string]any
 	json.Unmarshal(w.Body.Bytes(), &response)
 	assert.Equal(t, expected, response)
 }

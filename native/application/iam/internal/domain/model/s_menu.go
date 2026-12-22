@@ -10,7 +10,7 @@ import (
 type Menu struct {
 	ID               int64           `gorm:"column:id;type:bigint;primaryKey;autoIncrement:false" autogen:"int64" json:"id"` // 菜单ID（使用分布式ID）
 	MenuName         string          `gorm:"column:menu_name;type:varchar(64);not null" json:"menuName"`                     // 菜单名称
-	ParentId         int64           `gorm:"column:parent_id;type:bigint;default:0;index" json:"parentId"`                   // 父菜单ID（0表示根菜单）
+	ParentID         int64           `gorm:"column:parent_id;type:bigint;default:0;index" json:"parentId"`                   // 父菜单ID（0表示根菜单）
 	Sort             int64           `gorm:"column:sort;type:bigint;default:0" json:"sort"`                                  // 显示顺序
 	Path             string          `gorm:"column:path;type:varchar(255)" json:"path"`                                      // 路由地址
 	Component        string          `gorm:"column:component;type:varchar(255)" json:"component"`                            // 组件路径
@@ -21,7 +21,7 @@ type Menu struct {
 	Visible          int32           `gorm:"column:visible;type:smallint;default:0" json:"visible"`                          // 显示状态：0显示 1隐藏
 	Status           int32           `gorm:"column:status;type:smallint;default:0" json:"status"`                            // 状态：0正常 1停用
 	Perms            string          `gorm:"column:perms;type:varchar(255)" json:"perms"`                                    // 前端按钮显隐标识，不参与后端 API 权限派生
-	ApiPermissionIds []int64         `gorm:"-" json:"apiPermissionIds"`                                                      // 菜单派生的后端 API 权限
+	APIPermissionIDs []int64         `gorm:"-" json:"apiPermissionIds"`                                                      // 菜单派生的后端 API 权限
 	Icon             string          `gorm:"column:icon;type:varchar(64)" json:"icon"`                                       // 菜单图标
 	Remark           string          `gorm:"column:remark;type:varchar(500)" json:"remark"`                                  // 备注
 	CreateBy         int64           `gorm:"column:create_by;type:bigint" json:"createBy"`                                   // 创建人
@@ -76,8 +76,8 @@ func (m *Menu) FindAll(db *gorm.DB) ([]Menu, error) {
 	return menus, err
 }
 
-// FindByRoleIds 根据多个角色ID查询菜单列表
-func (m *Menu) FindByRoleIds(db *gorm.DB, roleIds []int64) ([]Menu, error) {
+// FindByRoleIDs 根据多个角色ID查询菜单列表
+func (m *Menu) FindByRoleIDs(db *gorm.DB, roleIds []int64) ([]Menu, error) {
 	var menus []Menu
 	err := db.Table("s_menu m").
 		Joins("INNER JOIN m_role_menu rm ON m.id = rm.menu_id").

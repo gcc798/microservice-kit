@@ -5,7 +5,7 @@ import "github.com/gcc798/microservice-kit/internal/utils"
 // BindAttachmentToBusinessRequest 绑定附件到业务请求（步骤2：绑定业务信息）
 type BindAttachmentToBusinessRequest struct {
 	BusinessType  string           `json:"businessType" binding:"required" msg:"业务类型不能为空"` // 业务类型
-	BusinessId    string           `json:"businessId" binding:"required" msg:"业务ID不能为空"`   // 业务ID
+	BusinessID    string           `json:"businessId" binding:"required" msg:"业务ID不能为空"`   // 业务ID
 	BusinessField string           `json:"businessField"`                                  // 业务字段
 	IsPublic      bool             `json:"isPublic"`                                       // 是否公开
 	Metadata      map[string]any   `json:"metadata"`                                       // 元数据（JSON对象）
@@ -20,7 +20,7 @@ type GetAttachmentURLRequest struct {
 // ListAttachmentsByBusinessRequest 根据业务查询附件列表请求（Query 参数）
 type ListAttachmentsByBusinessRequest struct {
 	BusinessType string `form:"businessType" query:"businessType" binding:"required" msg:"业务类型不能为空"`
-	BusinessId   string `form:"businessId" query:"businessId" binding:"required" msg:"业务ID不能为空"`
+	BusinessID   string `form:"businessId" query:"businessId" binding:"required" msg:"业务ID不能为空"`
 }
 
 // PageAttachmentsRequest 分页查询附件列表请求

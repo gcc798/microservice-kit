@@ -132,16 +132,16 @@ func ParseIntQuery(ctx *echo.Context, paramName string, defaultValue int, rules 
 }
 
 // ValidateVar 使用 Validator API 校验单个变量
-func ValidateVar(value interface{}, rules string) error {
+func ValidateVar(value any, rules string) error {
 	return validate.Var(value, rules)
 }
 
 // ValidateStruct 校验结构体
-func ValidateStruct(s interface{}) error {
+func ValidateStruct(s any) error {
 	return validate.Struct(s)
 }
 
-func BindJSONWithTypeCasting(ctx *echo.Context, obj interface{}) error {
+func BindJSONWithTypeCasting(ctx *echo.Context, obj any) error {
 	bodyBytes, err := io.ReadAll(ctx.Request().Body)
 	if err != nil {
 		return err
@@ -150,7 +150,7 @@ func BindJSONWithTypeCasting(ctx *echo.Context, obj interface{}) error {
 	if len(bodyBytes) == 0 {
 		return ctx.Bind(obj)
 	}
-	var data interface{}
+	var data any
 	if err := json.Unmarshal(bodyBytes, &data); err != nil {
 		return err
 	}
@@ -171,7 +171,7 @@ func BindJSONWithTypeCasting(ctx *echo.Context, obj interface{}) error {
 	return ctx.Bind(obj)
 }
 
-func buildTypeCastingFieldMap(obj interface{}) map[string]string {
+func buildTypeCastingFieldMap(obj any) map[string]string {
 	result := make(map[string]string)
 	t := reflect.TypeOf(obj)
 	if t == nil {
@@ -220,10 +220,10 @@ func buildTypeCastingFieldMap(obj interface{}) map[string]string {
 	return result
 }
 
-func convertJSONValueByCastingFields(v interface{}, fields map[string]string) bool {
+func convertJSONValueByCastingFields(v any, fields map[string]string) bool {
 	converted := false
 	switch val := v.(type) {
-	case map[string]interface{}:
+	case map[string]any:
 		for key, value := range val {
 			if mode, ok := fields[key]; ok {
 				newValue, changed := applyTypeCasting(value, mode)
@@ -237,7 +237,7 @@ func convertJSONValueByCastingFields(v interface{}, fields map[string]string) bo
 				}
 			}
 		}
-	case []interface{}:
+	case []any:
 		for _, item := range val {
 			if convertJSONValueByCastingFields(item, fields) {
 				converted = true
@@ -247,7 +247,7 @@ func convertJSONValueByCastingFields(v interface{}, fields map[string]string) bo
 	return converted
 }
 
-func applyTypeCasting(v interface{}, mode string) (interface{}, bool) {
+func applyTypeCasting(v any, mode string) (any, bool) {
 	switch mode {
 	case "stringInt64":
 		return castStringInt64(v)
@@ -258,13 +258,13 @@ func applyTypeCasting(v interface{}, mode string) (interface{}, bool) {
 	}
 }
 
-func castStringInt64(v interface{}) (interface{}, bool) {
+func castStringInt64(v any) (any, bool) {
 	switch val := v.(type) {
 	case string:
 		if num, err := strconv.ParseInt(val, 10, 64); err == nil {
 			return num, true
 		}
-	case []interface{}:
+	case []any:
 		changed := false
 		for i, item := range val {
 			if s, ok := item.(string); ok {
@@ -279,7 +279,7 @@ func castStringInt64(v interface{}) (interface{}, bool) {
 	return v, false
 }
 
-func castToTime(v interface{}) (interface{}, bool) {
+func castToTime(v any) (any, bool) {
 	switch val := v.(type) {
 	case float64:
 		sec := int64(val)
@@ -288,7 +288,7 @@ func castToTime(v interface{}) (interface{}, bool) {
 		if sec, err := strconv.ParseInt(val, 10, 64); err == nil {
 			return time.Unix(sec, 0), true
 		}
-	case []interface{}:
+	case []any:
 		changed := false
 		for i, item := range val {
 			switch it := item.(type) {

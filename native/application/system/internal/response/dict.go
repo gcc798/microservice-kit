@@ -8,7 +8,7 @@ import (
 // DictDataResponse 字典数据响应
 type DictDataResponse struct {
 	ID          int64           `json:"id"`          // 字典ID
-	ParentId    int64           `json:"parentId"`    // 父字典ID
+	ParentID    int64           `json:"parentId"`    // 父字典ID
 	DictType    string          `json:"dictType"`    // 字典类型
 	DictLabel   string          `json:"dictLabel"`   // 字典标签
 	DictValue   string          `json:"dictValue"`   // 字典键值
@@ -26,7 +26,7 @@ type DictDataResponse struct {
 func ToDictDataResponse(dict *model.DictData) DictDataResponse {
 	return DictDataResponse{
 		ID:          dict.ID,
-		ParentId:    dict.ParentId,
+		ParentID:    dict.ParentID,
 		DictType:    dict.DictType,
 		DictLabel:   dict.DictLabel,
 		DictValue:   dict.DictValue,

@@ -11,10 +11,12 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 
 	systemv1 "github.com/gcc798/microservice-kit/internal/api/system/v1"
 	logging "github.com/gcc798/microservice-kit/internal/logger"
 	"github.com/gcc798/microservice-kit/internal/utils"
+	apperrors "github.com/gcc798/microservice-kit/internal/utils/errors"
 	"github.com/gcc798/microservice-kit/internal/utils/idgen"
 	"github.com/labstack/echo/v5"
 	"go.uber.org/zap"
@@ -22,9 +24,9 @@ import (
 
 // 操作日志上下文键
 const (
-	// OperLogTitleKey 定义业务常量。
+	// OperLogTitleKey 标识当前路由的操作标题。
 	OperLogTitleKey = "oper_log_title"
-	// OperLogBusinessTypeKey 定义业务常量。
+	// OperLogBusinessTypeKey 标识操作日志的业务类型。
 	OperLogBusinessTypeKey = "oper_log_business_type"
 )
 
@@ -39,13 +41,14 @@ const (
 
 // OperLogWriter 操作日志写入器
 type OperLogWriter struct {
-	api      systemv1.API
-	logger   logging.Logger
-	logChan  chan *systemv1.OperationLog
-	ctx      context.Context
-	cancel   context.CancelFunc
-	wg       sync.WaitGroup
-	stopOnce sync.Once
+	api     systemv1.API
+	logger  logging.Logger
+	logChan chan *systemv1.OperationLog
+	ctx     context.Context
+	cancel  context.CancelFunc
+	wg      sync.WaitGroup
+	mu      sync.RWMutex // 关闭队列与入队互斥，避免停机时写入已关闭的 channel。
+	stopped bool
 }
 
 // NewOperLogWriter 创建并启动一个应用级操作日志写入器。
@@ -58,20 +61,12 @@ func NewOperLogWriter(api systemv1.API, logger logging.Logger) *OperLogWriter {
 		ctx:     ctx,
 		cancel:  cancel,
 	}
-	w.start()
+	w.wg.Go(w.batchWrite)
 	return w
 }
 
-// start 启动日志写入协程
-func (w *OperLogWriter) start() {
-	w.wg.Add(1)
-	go w.batchWrite()
-}
-
-// batchWrite 批量写入日志
+// batchWrite 按大小或时间提交。关闭通道后先消费已接收的日志，最后提交尾批。
 func (w *OperLogWriter) batchWrite() {
-	defer w.wg.Done()
-
 	buffer := make([]*systemv1.OperationLog, 0, operLogBatchSize)
 	ticker := time.NewTicker(operLogFlushInterval)
 	defer ticker.Stop()
@@ -81,8 +76,10 @@ func (w *OperLogWriter) batchWrite() {
 			return
 		}
 
-		// 批量插入
-		if err := w.api.RecordOperations(w.ctx, &systemv1.RecordOperationsRequest{Logs: buffer}); err != nil {
+		// 限制单批写入耗时，停机时还受整个队列排空期限约束。
+		ctx, cancel := context.WithTimeout(w.ctx, 3*time.Second)
+		defer cancel()
+		if err := w.api.RecordOperations(ctx, &systemv1.RecordOperationsRequest{Logs: buffer}); err != nil {
 			w.logger.Error("批量写入操作日志失败",
 				zap.Error(err),
 				zap.Int("count", len(buffer)))
@@ -97,13 +94,11 @@ func (w *OperLogWriter) batchWrite() {
 
 	for {
 		select {
-		case <-w.ctx.Done():
-			// 程序退出前刷新剩余日志
-			flush()
-			w.logger.Info("操作日志写入器已停止")
-			return
-
-		case log := <-w.logChan:
+		case log, ok := <-w.logChan:
+			if !ok {
+				flush()
+				return
+			}
 			buffer = append(buffer, log)
 			// 达到批量大小，立即刷新
 			if len(buffer) >= operLogBatchSize {
@@ -117,8 +112,13 @@ func (w *OperLogWriter) batchWrite() {
 	}
 }
 
-// Write 写入日志到通道
+// Write 非阻塞入队，关闭开始后不再接收新日志。
 func (w *OperLogWriter) Write(log *systemv1.OperationLog) {
+	w.mu.RLock()
+	defer w.mu.RUnlock()
+	if w.stopped {
+		return
+	}
 	select {
 	case w.logChan <- log:
 		// 成功写入通道
@@ -130,12 +130,18 @@ func (w *OperLogWriter) Write(log *systemv1.OperationLog) {
 	}
 }
 
-// Stop 停止日志写入器
+// Stop 禁止新写入后等待队列排空，超过五秒则取消未完成的批次。
 func (w *OperLogWriter) Stop() {
-	w.stopOnce.Do(func() {
-		w.cancel()
-		w.wg.Wait()
-	})
+	w.mu.Lock()
+	if !w.stopped {
+		w.stopped = true
+		close(w.logChan)
+	}
+	w.mu.Unlock()
+	timer := time.AfterFunc(5*time.Second, w.cancel)
+	w.wg.Wait()
+	timer.Stop()
+	w.cancel()
 }
 
 // OperationLog 操作日志中间件
@@ -151,18 +157,15 @@ func OperationLog(writer *OperLogWriter) echo.MiddlewareFunc {
 			bodyBytes := readBody(c)
 
 			handlerErr := next(c)
-			if handlerErr != nil {
-				c.Set("handler_error", handlerErr)
-			}
 
 			duration := time.Since(start.Time()).Milliseconds()
 			operParam := extractParams(c, bodyBytes)
-			status, errMsg := resolveStatus(c)
+			status, errMsg := resolveStatus(c, handlerErr)
 
 			// 获取用户信息：格式为 "用户ID-用户名称"
-			userId := getStringValue(c, "userId")
+			userID := getStringValue(c, "userId")
 			userName := getStringValue(c, "userName")
-			operName := formatOperName(userId, userName)
+			operName := formatOperName(userID, userName)
 
 			// 获取终端类型（从 token 中解析）
 			deviceType := getStringValue(c, "deviceType")
@@ -179,7 +182,7 @@ func OperationLog(writer *OperLogWriter) echo.MiddlewareFunc {
 				Method: c.RouteInfo().Name, RequestMethod: c.Request().Method, DeviceType: deviceType,
 				OperatorName: operName, Url: c.Request().URL.Path, IpAddress: utils.GetClientIP(c),
 				Parameters: truncate(operParam, 2000), Status: status, ErrorMessage: truncate(errMsg, 1000),
-				OperationTimeUnixMilli: start.Time().UnixMilli(), CostMillis: duration, UserAgent: c.Request().UserAgent(),
+				OperationTimeUnixMilli: start.Time().UnixMilli(), CostMillis: duration, UserAgent: truncate(c.Request().UserAgent(), 512),
 			}
 
 			// 写入日志到通道（批量写入）
@@ -260,9 +263,10 @@ func extractMultipartParams(c *echo.Context) string {
 	return strings.Join(params, ", ")
 }
 
-func resolveStatus(c *echo.Context) (string, string) {
-	if value := c.Get("handler_error"); value != nil {
-		return "1", fmt.Sprint(value)
+// resolveStatus 仅将可公开的业务提示或 HTTP 状态写入操作日志。
+func resolveStatus(c *echo.Context, handlerErr error) (string, string) {
+	if handlerErr != nil {
+		return "1", apperrors.UserMessage(handlerErr, "请求处理失败")
 	}
 	status := responseStatus(c.Response())
 	if status >= http.StatusBadRequest {
@@ -351,9 +355,17 @@ func getStringValue(c *echo.Context, key string) string {
 	return ""
 }
 
+// truncate 按字节限制日志长度，避免非法 UTF-8 使整批 gRPC 消息编码失败。
 func truncate(val string, max int) string {
+	if max <= 0 {
+		return ""
+	}
+	val = strings.ToValidUTF8(val, "�")
 	if len(val) <= max {
 		return val
+	}
+	for max > 0 && !utf8.RuneStart(val[max]) {
+		max--
 	}
 	return val[:max]
 }
@@ -490,17 +502,17 @@ func containsSegment(path, segment string) bool {
 }
 
 // formatOperName 格式化操作者名称为 "用户ID-用户名称"
-func formatOperName(userId, userName string) string {
-	if userId == "" && userName == "" {
+func formatOperName(userID, userName string) string {
+	if userID == "" && userName == "" {
 		return "-"
 	}
-	if userId == "" {
+	if userID == "" {
 		return userName
 	}
 	if userName == "" {
-		return userId
+		return userID
 	}
-	return fmt.Sprintf("%s-%s", userId, userName)
+	return fmt.Sprintf("%s-%s", userID, userName)
 }
 
 // shouldSkipLogging 判断是否应该跳过日志记录

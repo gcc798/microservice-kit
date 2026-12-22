@@ -18,7 +18,7 @@ func registerMenuRoutes(r *httpx.Router, ctx *RouterContext) {
 		// 菜单查询 - 需要 menu.read 权限
 		menus.GET("/tree", middleware.Permission(ctx.PermissionService, constants.ResourceMenuRead, "read"), ctx.Menu.GetMenuTree)
 		menus.GET("", middleware.Permission(ctx.PermissionService, constants.ResourceMenuRead, "read"), ctx.Menu.GetMenuList)
-		menus.GET("/:id", middleware.Permission(ctx.PermissionService, constants.ResourceMenuRead, "read"), ctx.Menu.GetMenuById)
+		menus.GET("/:id", middleware.Permission(ctx.PermissionService, constants.ResourceMenuRead, "read"), ctx.Menu.GetMenuByID)
 
 		// 菜单创建 - 需要 menu.create 权限
 		menus.POST("", middleware.Permission(ctx.PermissionService, constants.ResourceMenuCreate, "write"), ctx.Menu.CreateMenu)

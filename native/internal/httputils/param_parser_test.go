@@ -28,7 +28,7 @@ func TestBindJSONWithTypeCasting_StringInt64_SingleField(t *testing.T) {
 		c.JSON(200, body)
 	})
 
-	reqBody := map[string]interface{}{
+	reqBody := map[string]any{
 		"envId": "1234567890123456789",
 	}
 	bodyBytes, _ := json.Marshal(reqBody)
@@ -40,7 +40,7 @@ func TestBindJSONWithTypeCasting_StringInt64_SingleField(t *testing.T) {
 
 	assert.Equal(t, 200, w.Code)
 
-	var resp map[string]interface{}
+	var resp map[string]any
 	json.Unmarshal(w.Body.Bytes(), &resp)
 	assert.Equal(t, float64(1234567890123456789), resp["envId"])
 }
@@ -61,8 +61,8 @@ func TestBindJSONWithTypeCasting_StringInt64_ArrayField(t *testing.T) {
 		c.JSON(200, body)
 	})
 
-	reqBody := map[string]interface{}{
-		"ids": []interface{}{"1", "2", "3"},
+	reqBody := map[string]any{
+		"ids": []any{"1", "2", "3"},
 	}
 	bodyBytes, _ := json.Marshal(reqBody)
 	req := httptest.NewRequest("POST", "/test", bytes.NewBuffer(bodyBytes))
@@ -73,9 +73,9 @@ func TestBindJSONWithTypeCasting_StringInt64_ArrayField(t *testing.T) {
 
 	assert.Equal(t, 200, w.Code)
 
-	var resp map[string]interface{}
+	var resp map[string]any
 	json.Unmarshal(w.Body.Bytes(), &resp)
-	ids, ok := resp["ids"].([]interface{})
+	ids, ok := resp["ids"].([]any)
 	if assert.True(t, ok) && assert.Len(t, ids, 3) {
 		assert.Equal(t, float64(1), ids[0])
 		assert.Equal(t, float64(2), ids[1])
@@ -100,7 +100,7 @@ func TestBindJSONWithTypeCasting_ToTime_SingleField(t *testing.T) {
 	})
 
 	sec := int64(1700000000)
-	reqBody := map[string]interface{}{
+	reqBody := map[string]any{
 		"createdAt": sec,
 	}
 	bodyBytes, _ := json.Marshal(reqBody)

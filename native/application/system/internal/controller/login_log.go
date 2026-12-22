@@ -8,17 +8,18 @@ import (
 	"github.com/gcc798/microservice-kit/application/system/internal/response"
 	logging "github.com/gcc798/microservice-kit/internal/logger"
 	_ "github.com/gcc798/microservice-kit/internal/utils/pagination"
+	"github.com/gcc798/microservice-kit/internal/validator"
 	"github.com/labstack/echo/v5"
 	"gorm.io/gorm"
 )
 
-// LoginLogController 定义业务数据结构。
+// LoginLogController 处理登录日志查询和清理。
 type LoginLogController interface {
 	CreateLoginLog(ctx *echo.Context)      // 创建登录日志
 	UpdateLoginLog(ctx *echo.Context)      // 更新登录日志
 	DeleteLoginLog(ctx *echo.Context)      // 删除登录日志
 	BatchDeleteLoginLog(ctx *echo.Context) // 批量删除登录日志
-	GetLoginLogById(ctx *echo.Context)     // 根据ID查询登录日志
+	GetLoginLogByID(ctx *echo.Context)     // 根据ID查询登录日志
 	PageLoginLog(ctx *echo.Context)        // 分页查询登录日志列表
 	CleanLoginLog(ctx *echo.Context)       // 清理登录日志
 }
@@ -27,7 +28,7 @@ type loginLogController struct {
 	loginLogService system.LoginLogService
 }
 
-// NewLoginLogController 创建组件实例。
+// NewLoginLogController 创建登录日志查询和清理处理器。
 func NewLoginLogController(db *gorm.DB, logger logging.Logger) LoginLogController {
 	return &loginLogController{loginLogService: system.NewLoginLogService(db, logger)}
 }
@@ -48,12 +49,12 @@ func NewLoginLogController(db *gorm.DB, logger logging.Logger) LoginLogControlle
 func (c *loginLogController) CreateLoginLog(ctx *echo.Context) {
 	var req request.CreateLoginLogRequest
 	if err := ctx.Bind(&req); err != nil {
-		response.BadRequest(ctx, "请求参数错误: "+err.Error())
+		response.BadRequest(ctx, validator.Translate(err))
 		return
 	}
 
 	if err := c.loginLogService.Create(ctx.Request().Context(), &req); err != nil {
-		response.Fail(ctx, err.Error())
+		response.Error(ctx, err)
 		return
 	}
 
@@ -77,12 +78,12 @@ func (c *loginLogController) CreateLoginLog(ctx *echo.Context) {
 func (c *loginLogController) UpdateLoginLog(ctx *echo.Context) {
 	var req request.UpdateLoginLogRequest
 	if err := ctx.Bind(&req); err != nil {
-		response.BadRequest(ctx, "请求参数错误: "+err.Error())
+		response.BadRequest(ctx, validator.Translate(err))
 		return
 	}
 
 	if err := c.loginLogService.Update(ctx.Request().Context(), &req); err != nil {
-		response.Fail(ctx, err.Error())
+		response.Error(ctx, err)
 		return
 	}
 
@@ -111,7 +112,7 @@ func (c *loginLogController) DeleteLoginLog(ctx *echo.Context) {
 	}
 
 	if err := c.loginLogService.Delete(ctx.Request().Context(), id); err != nil {
-		response.Fail(ctx, err.Error())
+		response.Error(ctx, err)
 		return
 	}
 
@@ -134,19 +135,19 @@ func (c *loginLogController) DeleteLoginLog(ctx *echo.Context) {
 func (c *loginLogController) BatchDeleteLoginLog(ctx *echo.Context) {
 	var req request.BatchDeleteLoginLogRequest
 	if err := ctx.Bind(&req); err != nil {
-		response.BadRequest(ctx, "请求参数错误: "+err.Error())
+		response.BadRequest(ctx, validator.Translate(err))
 		return
 	}
 
 	if err := c.loginLogService.BatchDelete(ctx.Request().Context(), req.IDs); err != nil {
-		response.Fail(ctx, err.Error())
+		response.Error(ctx, err)
 		return
 	}
 
 	response.SuccessWithMsg(ctx, "批量删除登录日志成功", nil)
 }
 
-// GetLoginLogById 根据ID查询登录日志
+// GetLoginLogByID 根据ID查询登录日志
 //
 //	@Summary		根据ID查询登录日志
 //	@Description	根据日志ID查询登录日志详情
@@ -159,7 +160,7 @@ func (c *loginLogController) BatchDeleteLoginLog(ctx *echo.Context) {
 //	@Failure		500	{object}	response.Response									"服务器内部错误"
 //	@Router			/api/v1/loginLog/{id} [get]
 //	@Security		Bearer
-func (c *loginLogController) GetLoginLogById(ctx *echo.Context) {
+func (c *loginLogController) GetLoginLogByID(ctx *echo.Context) {
 	idStr := ctx.Param("id")
 	id, err := strconv.ParseInt(idStr, 10, 64)
 	if err != nil {
@@ -167,9 +168,9 @@ func (c *loginLogController) GetLoginLogById(ctx *echo.Context) {
 		return
 	}
 
-	log, err := c.loginLogService.GetById(ctx.Request().Context(), id)
+	log, err := c.loginLogService.GetByID(ctx.Request().Context(), id)
 	if err != nil {
-		response.Fail(ctx, err.Error())
+		response.Error(ctx, err)
 		return
 	}
 
@@ -192,13 +193,13 @@ func (c *loginLogController) GetLoginLogById(ctx *echo.Context) {
 func (c *loginLogController) PageLoginLog(ctx *echo.Context) {
 	var req request.PageLoginLogRequest
 	if err := ctx.Bind(&req); err != nil {
-		response.BadRequest(ctx, "请求参数错误: "+err.Error())
+		response.BadRequest(ctx, validator.Translate(err))
 		return
 	}
 
 	page, err := c.loginLogService.Page(ctx.Request().Context(), &req)
 	if err != nil {
-		response.Fail(ctx, err.Error())
+		response.Error(ctx, err)
 		return
 	}
 
@@ -221,17 +222,17 @@ func (c *loginLogController) PageLoginLog(ctx *echo.Context) {
 func (c *loginLogController) CleanLoginLog(ctx *echo.Context) {
 	var req request.CleanLoginLogRequest
 	if err := ctx.Bind(&req); err != nil {
-		response.BadRequest(ctx, "请求参数错误: "+err.Error())
+		response.BadRequest(ctx, validator.Translate(err))
 		return
 	}
 
 	count, err := c.loginLogService.CleanOldLogs(ctx.Request().Context(), req.Days)
 	if err != nil {
-		response.Fail(ctx, err.Error())
+		response.Error(ctx, err)
 		return
 	}
 
-	response.SuccessWithMsg(ctx, "清理登录日志成功", map[string]interface{}{
+	response.SuccessWithMsg(ctx, "清理登录日志成功", map[string]any{
 		"count": count,
 		"days":  req.Days,
 	})

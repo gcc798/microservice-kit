@@ -21,7 +21,7 @@ import (
 type TextMessageHandler func(client *Client, message []byte) bool
 
 // HeartbeatMessageBuilder 构建服务端主动心跳消息。
-type HeartbeatMessageBuilder func(client *Client) interface{}
+type HeartbeatMessageBuilder func(client *Client) any
 
 // Handler WebSocket HTTP 处理器。
 type Handler struct {

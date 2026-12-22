@@ -38,6 +38,6 @@ func NewMiniProgramProtocolHandler(logger logging.Logger) TextMessageHandler {
 }
 
 // BuildMiniProgramHeartbeatMessage 构建门禁小程序服务端心跳消息。
-func BuildMiniProgramHeartbeatMessage(client *Client) interface{} {
+func BuildMiniProgramHeartbeatMessage(client *Client) any {
 	return map[string]string{"type": "ping"}
 }

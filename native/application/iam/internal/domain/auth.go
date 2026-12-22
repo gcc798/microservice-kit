@@ -15,6 +15,7 @@ import (
 	"github.com/gcc798/microservice-kit/internal/platform/captcha"
 	"github.com/gcc798/microservice-kit/internal/platform/thirdparty/wechat"
 	"github.com/gcc798/microservice-kit/internal/utils"
+	apperrors "github.com/gcc798/microservice-kit/internal/utils/errors"
 	"github.com/gcc798/microservice-kit/internal/utils/idgen"
 	"github.com/redis/go-redis/v9"
 	"go.opentelemetry.io/otel"
@@ -56,6 +57,7 @@ type loginAuthenticator interface {
 	Authenticate(ctx context.Context, req *LoginRequest) (*model.User, error)
 }
 
+// NewAuthService 装配客户端校验器、各登录方式和令牌服务。
 func NewAuthService(
 	db *gorm.DB,
 	redisClient *redis.Client,
@@ -85,6 +87,7 @@ func NewAuthService(
 	return s
 }
 
+// Login 校验客户端和用户凭据，签发令牌并记录登录结果。
 func (s *authService) Login(ctx context.Context, req *LoginRequest) (_ *LoginResponse, loginErr error) {
 	ctx, span := otel.Tracer("github.com/gcc798/microservice-kit/application/iam").Start(ctx, "auth.login")
 	span.SetAttributes(
@@ -93,32 +96,37 @@ func (s *authService) Login(ctx context.Context, req *LoginRequest) (_ *LoginRes
 	)
 	defer func() {
 		if loginErr != nil {
-			span.RecordError(loginErr)
-			span.SetStatus(codes.Error, loginErr.Error())
+			message := apperrors.UserMessage(loginErr, "登录失败")
+			span.SetStatus(codes.Error, message)
 			logging.WithContext(ctx, s.logger).Warn("login failed",
 				zap.String("grant_type", req.GrantType),
-				zap.Error(loginErr),
+				zap.String("reason", message),
 			)
 		}
 		span.End()
 	}()
 
+	// 1：确认客户端允许使用本次登录方式。
 	client, err := s.clients.AuthenticateClientID(ctx, req.ClientID, req.GrantType)
 	if err != nil {
-		s.recordLogin(ctx, req, resolveLoginAccount(req), req.ClientID, 1, err.Error())
+		s.recordLogin(ctx, req, resolveLoginAccount(req), req.ClientID, 1, apperrors.UserMessage(err, "登录失败"))
 		return nil, err
 	}
+
+	// 2：按授权类型验证用户凭据。
 	authenticator, ok := s.authenticators[req.GrantType]
 	if !ok {
 		err := fmt.Errorf("不支持的授权类型: %s", req.GrantType)
-		s.recordLogin(ctx, req, resolveLoginAccount(req), client.ClientId, 1, err.Error())
+		s.recordLogin(ctx, req, resolveLoginAccount(req), client.ClientId, 1, apperrors.UserMessage(err, "登录失败"))
 		return nil, err
 	}
 	user, err := authenticator.Authenticate(ctx, req)
 	if err != nil {
-		s.recordLogin(ctx, req, resolveLoginAccount(req), client.ClientId, 1, err.Error())
+		s.recordLogin(ctx, req, resolveLoginAccount(req), client.ClientId, 1, apperrors.UserMessage(err, "登录失败"))
 		return nil, err
 	}
+
+	// 3：签发令牌，登录信息更新失败不影响已签发的会话。
 	accessToken, refreshToken, accessTTL, refreshTTL, err := s.tokens.GenerateTokenPair(ctx, user, client)
 	if err != nil {
 		s.recordLogin(ctx, req, user.UserName, client.ClientId, 1, "生成 Token 失败")
@@ -145,6 +153,7 @@ func (s *authService) Login(ctx context.Context, req *LoginRequest) (_ *LoginRes
 	}, nil
 }
 
+// Refresh 验证客户端状态后刷新令牌对。
 func (s *authService) Refresh(ctx context.Context, req *RefreshTokenRequest) (*RefreshTokenResponse, error) {
 	client, err := s.clients.GetActiveClient(ctx, req.ClientID)
 	if err != nil {
@@ -162,6 +171,7 @@ func (s *authService) Refresh(ctx context.Context, req *RefreshTokenRequest) (*R
 	}, nil
 }
 
+// Logout 撤销本次会话的访问令牌。
 func (s *authService) Logout(ctx context.Context, accessToken string) error {
 	return s.tokens.RevokeAccessToken(ctx, accessToken)
 }
@@ -170,7 +180,7 @@ type passwordAuthenticator struct{ service *authService }
 
 func (a *passwordAuthenticator) Authenticate(ctx context.Context, req *LoginRequest) (*model.User, error) {
 	if req.Username == "" || req.Password == "" {
-		return nil, errors.New("用户名和密码不能为空")
+		return nil, apperrors.NewBusiness(apperrors.CodeUnauthorized, "用户名和密码不能为空")
 	}
 	imageCaptchaEnabled, err := a.service.captcha.ImageEnabled(ctx)
 	if err != nil {
@@ -188,16 +198,16 @@ func (a *passwordAuthenticator) Authenticate(ctx context.Context, req *LoginRequ
 	if err != nil {
 		a.incrementErrorCount(ctx, req.Username)
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, errors.New("用户名或密码错误")
+			return nil, apperrors.NewBusiness(apperrors.CodeUnauthorized, "用户名或密码错误")
 		}
 		return nil, fmt.Errorf("查询用户失败: %w", err)
 	}
 	if err := utils.VerifyPassword(user.Password, req.Password); err != nil {
 		a.incrementErrorCount(ctx, req.Username)
-		return nil, errors.New("用户名或密码错误")
+		return nil, apperrors.NewBusiness(apperrors.CodeUnauthorized, "用户名或密码错误")
 	}
 	if !user.CanLogin() {
-		return nil, errors.New("用户已被停用")
+		return nil, apperrors.NewBusiness(apperrors.CodeUnauthorized, "用户已被停用")
 	}
 	a.clearErrorCount(ctx, req.Username)
 	return user, nil
@@ -213,7 +223,7 @@ func (a *passwordAuthenticator) checkBruteForce(ctx context.Context, username st
 		return nil
 	}
 	ttl, _ := a.service.redis.TTL(ctx, key).Result()
-	return fmt.Errorf("密码错误次数过多，请%d分钟后再试", int(ttl.Minutes())+1)
+	return apperrors.NewBusiness(apperrors.CodeUnauthorized, fmt.Sprintf("密码错误次数过多，请%d分钟后再试", int(ttl.Minutes())+1))
 }
 
 func (a *passwordAuthenticator) incrementErrorCount(ctx context.Context, username string) {
@@ -232,7 +242,7 @@ type emailAuthenticator struct{ service *authService }
 
 func (a *emailAuthenticator) Authenticate(ctx context.Context, req *LoginRequest) (*model.User, error) {
 	if req.Email == "" {
-		return nil, errors.New("邮箱不能为空")
+		return nil, apperrors.NewBusiness(apperrors.CodeUnauthorized, "邮箱不能为空")
 	}
 	if err := a.service.verifyCaptcha(ctx, captcha.CaptchaTypeEmail, req.Uuid, req.Code); err != nil {
 		return nil, err
@@ -245,7 +255,7 @@ type smsAuthenticator struct{ service *authService }
 
 func (a *smsAuthenticator) Authenticate(ctx context.Context, req *LoginRequest) (*model.User, error) {
 	if req.Phonenumber == "" {
-		return nil, errors.New("手机号不能为空")
+		return nil, apperrors.NewBusiness(apperrors.CodeUnauthorized, "手机号不能为空")
 	}
 	if err := a.service.verifyCaptcha(ctx, captcha.CaptchaTypeSMS, req.Uuid, req.Code); err != nil {
 		return nil, err
@@ -258,17 +268,17 @@ type wechatAuthenticator struct{ service *authService }
 
 func (a *wechatAuthenticator) Authenticate(ctx context.Context, req *LoginRequest) (*model.User, error) {
 	if req.WxCode == "" {
-		return nil, errors.New("微信 code 不能为空")
+		return nil, apperrors.NewBusiness(apperrors.CodeUnauthorized, "微信 code 不能为空")
 	}
 	if a.service.wechat == nil {
-		return nil, errors.New("微信登录未启用")
+		return nil, apperrors.NewBusiness(apperrors.CodeUnauthorized, "微信登录未启用")
 	}
 	session, err := a.service.wechat.Code2Session(ctx, req.WxCode)
 	if err != nil {
 		return nil, err
 	}
 	if session.OpenID == "" {
-		return nil, errors.New("微信 OpenID 为空")
+		return nil, apperrors.NewBusiness(apperrors.CodeUnauthorized, "微信 OpenID 为空")
 	}
 	users := &model.User{}
 	user, err := users.FindByOpenId(a.service.db.WithContext(ctx), session.OpenID)
@@ -296,7 +306,7 @@ func (a *wechatAuthenticator) Authenticate(ctx context.Context, req *LoginReques
 			if err := tx.Where("role_key = ? AND status = 0", "user").First(&defaultRole).Error; err != nil {
 				return fmt.Errorf("查找默认角色失败: %w", err)
 			}
-			return tx.Create(&model.MUserRole{UserId: user.ID, RoleId: defaultRole.ID}).Error
+			return tx.Create(&model.MUserRole{UserID: user.ID, RoleID: defaultRole.ID}).Error
 		}); err != nil {
 			return nil, fmt.Errorf("创建微信用户失败: %w", err)
 		}
@@ -307,31 +317,33 @@ func (a *wechatAuthenticator) Authenticate(ctx context.Context, req *LoginReques
 		user.UnionId = session.UnionID
 	}
 	if !user.CanLogin() {
-		return nil, errors.New("用户已被停用")
+		return nil, apperrors.NewBusiness(apperrors.CodeUnauthorized, "用户已被停用")
 	}
 	return user, nil
 }
 
 func (s *authService) verifyCaptcha(ctx context.Context, captchaType captcha.CaptchaType, captchaID, code string) error {
 	if captchaID == "" || code == "" {
-		return errors.New("验证码 ID 和验证码不能为空")
+		return apperrors.NewBusiness(apperrors.CodeUnauthorized, "验证码 ID 和验证码不能为空")
 	}
-	return s.captcha.Verify(ctx, captchaType, map[string]interface{}{"captchaID": captchaID, "code": code})
+	return s.captcha.Verify(ctx, captchaType, map[string]any{"captchaID": captchaID, "code": code})
 }
 
+// validateLoginUser 区分凭据错误、账户不可用和查询故障。
 func validateLoginUser(user *model.User, err error, credentialError string) (*model.User, error) {
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, errors.New(credentialError)
+			return nil, apperrors.NewBusiness(apperrors.CodeUnauthorized, credentialError)
 		}
 		return nil, fmt.Errorf("查询用户失败: %w", err)
 	}
 	if !user.CanLogin() {
-		return nil, errors.New("用户已被停用")
+		return nil, apperrors.NewBusiness(apperrors.CodeUnauthorized, "用户已被停用")
 	}
 	return user, nil
 }
 
+// recordLogin 记录登录来源和可公开的结果摘要。
 func (s *authService) recordLogin(ctx context.Context, req *LoginRequest, username, clientID string, status int32, message string) {
 	if s.logs == nil {
 		return
@@ -358,7 +370,7 @@ func resolveLoginAccount(req *LoginRequest) string {
 
 func newLoginUserInfo(user *model.User) *UserInfo {
 	return &UserInfo{
-		UserId:      user.ID,
+		UserID:      user.ID,
 		Username:    user.UserName,
 		Nickname:    user.NickName,
 		Phonenumber: user.Phonenumber,

@@ -6,6 +6,7 @@ import (
 
 	"github.com/gcc798/microservice-kit/application/iam/internal/domain/model"
 	"github.com/gcc798/microservice-kit/internal/constants"
+	apperrors "github.com/gcc798/microservice-kit/internal/utils/errors"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
@@ -48,7 +49,10 @@ func checkTargetOrg(db *gorm.DB, actor, orgID int64) error {
 	if orgID != 0 {
 		var org model.Org
 		if err := db.Clauses(clause.Locking{Strength: "SHARE"}).Where("id=? AND status=0", orgID).First(&org).Error; err != nil {
-			return fmt.Errorf("目标组织不存在或已停用: %w", err)
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return apperrors.NewBusiness(apperrors.CodeBadRequest, "目标组织不存在或已停用")
+			}
+			return fmt.Errorf("查询目标组织失败: %w", err)
 		}
 	}
 	var allowed bool
@@ -56,19 +60,19 @@ func checkTargetOrg(db *gorm.DB, actor, orgID int64) error {
 		return fmt.Errorf("校验目标组织范围失败: %w", err)
 	}
 	if !allowed {
-		return errors.New("目标组织不在管理范围内")
+		return apperrors.NewBusiness(apperrors.CodeForbidden, "目标组织不在管理范围内")
 	}
 	return nil
 }
 
 // lockVisibleUsers 在写事务内按 ID 顺序锁定可见目标，整批操作不允许混入范围外的用户。
-func lockVisibleUsers(tx *gorm.DB, actorID int64, userIds []int64) error {
+func lockVisibleUsers(tx *gorm.DB, actorID int64, userIDs []int64) error {
 	var visible []int64
-	if err := scopedUsers(tx, actorID).Clauses(clause.Locking{Strength: "UPDATE"}).Where("id IN ?", userIds).Order("id").Pluck("id", &visible).Error; err != nil {
+	if err := scopedUsers(tx, actorID).Clauses(clause.Locking{Strength: "UPDATE"}).Where("id IN ?", userIDs).Order("id").Pluck("id", &visible).Error; err != nil {
 		return err
 	}
-	if len(visible) != len(userIds) || len(visible) == 0 {
-		return gorm.ErrRecordNotFound
+	if len(visible) != len(userIDs) || len(visible) == 0 {
+		return apperrors.NewBusiness(apperrors.CodeNotFound, "用户不存在或不在管理范围内")
 	}
 	return nil
 }

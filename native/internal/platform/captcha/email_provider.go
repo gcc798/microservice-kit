@@ -45,7 +45,7 @@ func (p *EmailCaptchaProvider) GetType() CaptchaType {
 }
 
 // Generate 执行业务逻辑。
-func (p *EmailCaptchaProvider) Generate(ctx context.Context, params interface{}) (*CaptchaData, error) {
+func (p *EmailCaptchaProvider) Generate(ctx context.Context, params any) (*CaptchaData, error) {
 	email, ok := params.(string)
 	if !ok {
 		return nil, errors.New("邮箱参数类型错误")
@@ -83,7 +83,7 @@ func (p *EmailCaptchaProvider) Generate(ctx context.Context, params interface{})
 	key := formatRedisKey(CaptchaTypeEmail, captchaID)
 	expire := time.Duration(p.config.Expire) * time.Second
 
-	data := map[string]interface{}{
+	data := map[string]any{
 		"code":  code,
 		"email": email,
 	}
@@ -100,15 +100,15 @@ func (p *EmailCaptchaProvider) Generate(ctx context.Context, params interface{})
 	return &CaptchaData{
 		ID:       captchaID,
 		Type:     CaptchaTypeEmail,
-		Data:     map[string]interface{}{"email": maskEmail(email)},
+		Data:     map[string]any{"email": maskEmail(email)},
 		ExpireAt: time.Now().Add(expire),
 	}, nil
 }
 
 // Verify 执行业务逻辑。
-func (p *EmailCaptchaProvider) Verify(ctx context.Context, params interface{}) error {
+func (p *EmailCaptchaProvider) Verify(ctx context.Context, params any) error {
 	// 解析参数为 map
-	paramsMap, ok := params.(map[string]interface{})
+	paramsMap, ok := params.(map[string]any)
 	if !ok {
 		return errors.New("验证参数类型错误")
 	}

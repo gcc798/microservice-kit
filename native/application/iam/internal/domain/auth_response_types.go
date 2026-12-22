@@ -36,7 +36,7 @@ type RefreshTokenResponse struct {
 //
 //	@Description	用户基本信息
 type UserInfo struct {
-	UserId      int64  `json:"userId" example:"1"`                              // 用户ID
+	UserID      int64  `json:"userId" example:"1"`                              // 用户ID
 	Username    string `json:"username" example:"admin"`                        // 用户名
 	Nickname    string `json:"nickname" example:"系统管理员"`                        // 昵称
 	Phonenumber string `json:"phonenumber" example:"13800138000"`               // 手机号

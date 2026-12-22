@@ -64,10 +64,22 @@ func New(opts Options, setup func(*httpx.Router) error) (*Server, []registry.HTT
 					zap.String("remote_ip", values.RemoteIP),
 					zap.String("request_id", values.RequestID),
 				}
-				if values.Error != nil {
-					fields = append(fields, zap.Error(values.Error))
+				log := logging.WithContext(c.Request().Context(), opts.Logger)
+				err, _ := c.Get("response_error").(error)
+				if err == nil {
+					err = values.Error
 				}
-				logging.WithContext(c.Request().Context(), opts.Logger).Info("http request", fields...)
+				if err != nil {
+					// 只记录可定位的类型和数据库状态码，第三方错误文本可能含请求凭据。
+					fields = append(fields, zap.String("error_type", fmt.Sprintf("%T", err)))
+					var databaseErr interface{ SQLState() string }
+					if errors.As(err, &databaseErr) {
+						fields = append(fields, zap.String("sql_state", databaseErr.SQLState()))
+					}
+					log.Error("http request", fields...)
+					return nil
+				}
+				log.Info("http request", fields...)
 				return nil
 			},
 		}),
@@ -105,6 +117,7 @@ func New(opts Options, setup func(*httpx.Router) error) (*Server, []registry.HTT
 	return &Server{http: srv, log: opts.Logger, stopWriter: stopWriter}, routes, nil
 }
 
+// Run 启动 HTTP 服务，退出时先结束请求处理，再停止操作日志写入器。
 func (s *Server) Run(ctx context.Context) error {
 	defer s.stopWriter()
 	errs := make(chan error, 1)

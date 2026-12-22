@@ -42,10 +42,10 @@ type Client struct {
 
 // Message 推送消息。
 type Message struct {
-	UserId  int64       `json:"-"`
-	Type    string      `json:"type"`
-	Data    interface{} `json:"data"`
-	payload []byte      `json:"-"`
+	UserId  int64  `json:"-"`
+	Type    string `json:"type"`
+	Data    any    `json:"data"`
+	payload []byte `json:"-"`
 }
 
 // NewHub 创建 WebSocket Hub。
@@ -179,12 +179,12 @@ func (h *Hub) sendToUser(message *Message) {
 }
 
 // SendToUser 发送消息给指定用户。
-func (h *Hub) SendToUser(userId int64, msgType string, data interface{}) error {
+func (h *Hub) SendToUser(userId int64, msgType string, data any) error {
 	return h.enqueue(&Message{UserId: userId, Type: msgType, Data: data})
 }
 
 // SendJSONToUser 发送已组装好的 JSON 结构给指定用户。
-func (h *Hub) SendJSONToUser(userId int64, payload interface{}) error {
+func (h *Hub) SendJSONToUser(userId int64, payload any) error {
 	data, err := json.Marshal(payload)
 	if err != nil {
 		return err
@@ -264,7 +264,7 @@ func (c *Client) writeMessage(messageType int, payload []byte, refreshReadDeadli
 }
 
 // WriteJSON 向客户端写入 JSON 文本消息。
-func (c *Client) WriteJSON(payload interface{}) error {
+func (c *Client) WriteJSON(payload any) error {
 	data, err := json.Marshal(payload)
 	if err != nil {
 		return err

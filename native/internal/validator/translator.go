@@ -93,7 +93,7 @@ func Translate(err error) string {
 		return strings.Join(messages, "；")
 	}
 
-	return err.Error()
+	return "请求参数格式错误"
 }
 
 // TranslateValidationError 翻译验证错误为友好的中文提示（兼容旧版本）
@@ -169,14 +169,14 @@ func getFieldName(field string) string {
 //	type CreateUserRequest struct {
 //	    Email string `json:"email" binding:"required,email" msg:"请输入有效的邮箱地址"`
 //	}
-func TranslateWithMsg(err error, obj interface{}) string {
+func TranslateWithMsg(err error, obj any) string {
 	if err == nil {
 		return ""
 	}
 
 	var validationErrors validator.ValidationErrors
 	if !errors.As(err, &validationErrors) {
-		return err.Error()
+		return "请求参数格式错误"
 	}
 
 	// 获取结构体的 msg 标签映射（key 为结构体字段名）
@@ -199,7 +199,7 @@ func TranslateWithMsg(err error, obj interface{}) string {
 
 // extractMsgMap 提取结构体的 msg 标签映射
 // key 为 json tag（与 validator.FieldError.Field() 返回一致）
-func extractMsgMap(obj interface{}) map[string]string {
+func extractMsgMap(obj any) map[string]string {
 	msgMap := make(map[string]string)
 	if obj == nil {
 		return msgMap
@@ -212,13 +212,7 @@ func extractMsgMap(obj interface{}) map[string]string {
 		typ = typ.Elem()
 	}
 
-	// 处理 interface{}（如果传入的是 interface{} 包装的结构体）
-	if typ.Kind() == reflect.Interface {
-		// 无法从 interface{} 类型获取字段信息，返回空 map
-		// 调用方应该传入具体类型的指针
-		return msgMap
-	}
-
+	// 接口指针等非结构体类型没有可读取的字段标签。
 	if typ.Kind() != reflect.Struct {
 		return msgMap
 	}

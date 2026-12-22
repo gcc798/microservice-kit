@@ -46,7 +46,7 @@ func (p *SMSCaptchaProvider) GetType() CaptchaType {
 }
 
 // Generate 执行业务逻辑。
-func (p *SMSCaptchaProvider) Generate(ctx context.Context, params interface{}) (*CaptchaData, error) {
+func (p *SMSCaptchaProvider) Generate(ctx context.Context, params any) (*CaptchaData, error) {
 	phone, ok := params.(string)
 	if !ok {
 		return nil, errors.New("手机号参数类型错误")
@@ -84,7 +84,7 @@ func (p *SMSCaptchaProvider) Generate(ctx context.Context, params interface{}) (
 	key := formatRedisKey(CaptchaTypeSMS, captchaID)
 	expire := time.Duration(p.config.Expire) * time.Second
 
-	data := map[string]interface{}{
+	data := map[string]any{
 		"code":  code,
 		"phone": phone,
 	}
@@ -101,15 +101,15 @@ func (p *SMSCaptchaProvider) Generate(ctx context.Context, params interface{}) (
 	return &CaptchaData{
 		ID:       captchaID,
 		Type:     CaptchaTypeSMS,
-		Data:     map[string]interface{}{"phone": maskPhone(phone)},
+		Data:     map[string]any{"phone": maskPhone(phone)},
 		ExpireAt: time.Now().Add(expire),
 	}, nil
 }
 
 // Verify 执行业务逻辑。
-func (p *SMSCaptchaProvider) Verify(ctx context.Context, params interface{}) error {
+func (p *SMSCaptchaProvider) Verify(ctx context.Context, params any) error {
 	// 解析参数为 map
-	paramsMap, ok := params.(map[string]interface{})
+	paramsMap, ok := params.(map[string]any)
 	if !ok {
 		return errors.New("验证参数类型错误")
 	}

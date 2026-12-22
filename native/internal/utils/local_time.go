@@ -69,7 +69,7 @@ func (t LocalTime) Value() (driver.Value, error) {
 }
 
 // Scan 实现 sql.Scanner 接口，用于数据库读取
-func (t *LocalTime) Scan(value interface{}) error {
+func (t *LocalTime) Scan(value any) error {
 	if value == nil {
 		*t = LocalTime(time.Time{})
 		return nil

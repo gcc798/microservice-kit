@@ -8,13 +8,13 @@ import (
 	"github.com/gcc798/microservice-kit/application/resource/internal/request"
 	"github.com/gcc798/microservice-kit/internal/httpresponse"
 	"github.com/gcc798/microservice-kit/internal/httputils"
-	"github.com/gcc798/microservice-kit/internal/logger"
+
 	_ "github.com/gcc798/microservice-kit/internal/utils/pagination"
+	"github.com/gcc798/microservice-kit/internal/validator"
 	"github.com/labstack/echo/v5"
-	"go.uber.org/zap"
 )
 
-// AttachmentController 定义业务数据结构。
+// AttachmentController 处理附件上传、下载及业务绑定。
 type AttachmentController interface {
 	UploadFile(ctx *echo.Context)                // 上传文件
 	BindAttachmentToBusiness(ctx *echo.Context)  // 绑定附件到业务
@@ -28,12 +28,11 @@ type AttachmentController interface {
 
 type attachmentController struct {
 	attachmentService resource.AttachmentService
-	logger            logger.Logger
 }
 
-// NewAttachmentController 创建组件实例。
-func NewAttachmentController(attachments resource.AttachmentService, log logger.Logger) AttachmentController {
-	return &attachmentController{attachmentService: attachments, logger: log}
+// NewAttachmentController 创建附件上传和业务绑定处理器。
+func NewAttachmentController(attachments resource.AttachmentService) AttachmentController {
+	return &attachmentController{attachmentService: attachments}
 }
 
 // UploadFile 上传文件（步骤1：只上传文件）
@@ -56,7 +55,7 @@ func (c *attachmentController) UploadFile(ctx *echo.Context) {
 
 	file, err := header.Open()
 	if err != nil {
-		response.BadRequest(ctx, "打开文件失败: "+err.Error())
+		response.BadRequest(ctx, "打开文件失败")
 		return
 	}
 	defer file.Close()
@@ -64,8 +63,7 @@ func (c *attachmentController) UploadFile(ctx *echo.Context) {
 	attachment, err := c.attachmentService.UploadFile(ctx.Request().Context(),
 		file, header.Filename, header.Header.Get("Content-Type"), header.Size)
 	if err != nil {
-		c.logger.Error("上传文件失败", zap.Error(err))
-		response.InternalServerError(ctx, "上传文件失败: "+err.Error())
+		response.Error(ctx, err)
 		return
 	}
 
@@ -85,7 +83,7 @@ func (c *attachmentController) UploadFile(ctx *echo.Context) {
 //	@Success		200				{object}	response.Response
 //	@Router			/api/v1/attachment/{attachmentId}/bind [post]
 func (c *attachmentController) BindAttachmentToBusiness(ctx *echo.Context) {
-	attachmentId, err := utils.ParseInt64Param(ctx, "attachmentId", "required")
+	attachmentID, err := utils.ParseInt64Param(ctx, "attachmentId", "required")
 	if err != nil {
 		response.BadRequest(ctx, err.Error())
 		return
@@ -93,21 +91,20 @@ func (c *attachmentController) BindAttachmentToBusiness(ctx *echo.Context) {
 
 	var req request.BindAttachmentToBusinessRequest
 	if err := ctx.Bind(&req); err != nil {
-		response.BadRequest(ctx, "参数错误: "+err.Error())
+		response.BadRequest(ctx, validator.Translate(err))
 		return
 	}
 
 	in := resource.BindInput{
 		BusinessType:  req.BusinessType,
-		BusinessId:    req.BusinessId,
+		BusinessID:    req.BusinessID,
 		BusinessField: req.BusinessField,
 		IsPublic:      req.IsPublic,
 		Metadata:      req.Metadata,
 		ExpireTime:    req.ExpireTime,
 	}
-	if err := c.attachmentService.BindToBusiness(ctx.Request().Context(), attachmentId, in); err != nil {
-		c.logger.Error("绑定附件到业务失败", zap.Error(err))
-		response.InternalServerError(ctx, "绑定附件到业务失败: "+err.Error())
+	if err := c.attachmentService.BindToBusiness(ctx.Request().Context(), attachmentID, in); err != nil {
+		response.Error(ctx, err)
 		return
 	}
 
@@ -126,16 +123,15 @@ func (c *attachmentController) BindAttachmentToBusiness(ctx *echo.Context) {
 //	@Success		200				{file}	binary
 //	@Router			/api/v1/attachment/{attachmentId}/download [get]
 func (c *attachmentController) DownloadAttachment(ctx *echo.Context) {
-	attachmentId, err := utils.ParseInt64Param(ctx, "attachmentId", "required")
+	attachmentID, err := utils.ParseInt64Param(ctx, "attachmentId", "required")
 	if err != nil {
 		response.BadRequest(ctx, err.Error())
 		return
 	}
 
-	reader, filename, err := c.attachmentService.Download(ctx.Request().Context(), attachmentId)
+	reader, filename, err := c.attachmentService.Download(ctx.Request().Context(), attachmentID)
 	if err != nil {
-		c.logger.Error("下载附件失败", zap.Error(err))
-		response.InternalServerError(ctx, "下载附件失败: "+err.Error())
+		response.Error(ctx, err)
 		return
 	}
 	defer reader.Close()
@@ -156,15 +152,14 @@ func (c *attachmentController) DownloadAttachment(ctx *echo.Context) {
 //	@Success		200				{object}	response.Response
 //	@Router			/api/v1/attachment/{attachmentId} [delete]
 func (c *attachmentController) DeleteAttachment(ctx *echo.Context) {
-	attachmentId, err := utils.ParseInt64Param(ctx, "attachmentId", "required")
+	attachmentID, err := utils.ParseInt64Param(ctx, "attachmentId", "required")
 	if err != nil {
 		response.BadRequest(ctx, err.Error())
 		return
 	}
 
-	if err := c.attachmentService.Delete(ctx.Request().Context(), attachmentId); err != nil {
-		c.logger.Error("删除附件失败", zap.Error(err))
-		response.InternalServerError(ctx, "删除附件失败: "+err.Error())
+	if err := c.attachmentService.Delete(ctx.Request().Context(), attachmentID); err != nil {
+		response.Error(ctx, err)
 		return
 	}
 
@@ -184,7 +179,7 @@ func (c *attachmentController) DeleteAttachment(ctx *echo.Context) {
 //	@Success		200				{object}	response.Response{data=object}
 //	@Router			/api/v1/attachment/{attachmentId}/url [get]
 func (c *attachmentController) GetAttachmentURL(ctx *echo.Context) {
-	attachmentId, err := utils.ParseInt64Param(ctx, "attachmentId", "required")
+	attachmentID, err := utils.ParseInt64Param(ctx, "attachmentId", "required")
 	if err != nil {
 		response.BadRequest(ctx, err.Error())
 		return
@@ -192,15 +187,14 @@ func (c *attachmentController) GetAttachmentURL(ctx *echo.Context) {
 
 	var req request.GetAttachmentURLRequest
 	if err := ctx.Bind(&req); err != nil {
-		response.BadRequest(ctx, "参数错误: "+err.Error())
+		response.BadRequest(ctx, validator.Translate(err))
 		return
 	}
 
 	expires := time.Duration(req.Expires) * time.Second
-	url, err := c.attachmentService.GetURL(ctx.Request().Context(), attachmentId, expires)
+	url, err := c.attachmentService.GetURL(ctx.Request().Context(), attachmentID, expires)
 	if err != nil {
-		c.logger.Error("获取附件URL失败", zap.Error(err))
-		response.InternalServerError(ctx, "获取附件URL失败: "+err.Error())
+		response.Error(ctx, err)
 		return
 	}
 
@@ -222,16 +216,15 @@ func (c *attachmentController) GetAttachmentURL(ctx *echo.Context) {
 //	@Success		200				{object}	response.Response{data=object}
 //	@Router			/api/v1/attachment/{attachmentId} [get]
 func (c *attachmentController) GetAttachment(ctx *echo.Context) {
-	attachmentId, err := utils.ParseInt64Param(ctx, "attachmentId", "required")
+	attachmentID, err := utils.ParseInt64Param(ctx, "attachmentId", "required")
 	if err != nil {
 		response.BadRequest(ctx, err.Error())
 		return
 	}
 
-	attachment, err := c.attachmentService.GetById(ctx.Request().Context(), attachmentId)
+	attachment, err := c.attachmentService.GetByID(ctx.Request().Context(), attachmentID)
 	if err != nil {
-		c.logger.Error("获取附件详情失败", zap.Error(err))
-		response.InternalServerError(ctx, "获取附件详情失败: "+err.Error())
+		response.Error(ctx, err)
 		return
 	}
 
@@ -253,14 +246,13 @@ func (c *attachmentController) GetAttachment(ctx *echo.Context) {
 func (c *attachmentController) ListAttachmentsByBusiness(ctx *echo.Context) {
 	var req request.ListAttachmentsByBusinessRequest
 	if err := ctx.Bind(&req); err != nil {
-		response.BadRequest(ctx, "参数错误: "+err.Error())
+		response.BadRequest(ctx, validator.Translate(err))
 		return
 	}
 
-	attachments, err := c.attachmentService.ListByBusiness(ctx.Request().Context(), req.BusinessType, req.BusinessId)
+	attachments, err := c.attachmentService.ListByBusiness(ctx.Request().Context(), req.BusinessType, req.BusinessID)
 	if err != nil {
-		c.logger.Error("查询业务附件列表失败", zap.Error(err))
-		response.InternalServerError(ctx, "查询业务附件列表失败: "+err.Error())
+		response.Error(ctx, err)
 		return
 	}
 
@@ -281,7 +273,7 @@ func (c *attachmentController) ListAttachmentsByBusiness(ctx *echo.Context) {
 func (c *attachmentController) PageAttachments(ctx *echo.Context) {
 	var req request.PageAttachmentsRequest
 	if err := ctx.Bind(&req); err != nil {
-		response.BadRequest(ctx, "参数错误: "+err.Error())
+		response.BadRequest(ctx, validator.Translate(err))
 		return
 	}
 
@@ -293,8 +285,7 @@ func (c *attachmentController) PageAttachments(ctx *echo.Context) {
 		BusinessType: req.BusinessType,
 	})
 	if err != nil {
-		c.logger.Error("分页查询附件列表失败", zap.Error(err))
-		response.InternalServerError(ctx, "分页查询附件列表失败: "+err.Error())
+		response.Error(ctx, err)
 		return
 	}
 

@@ -34,7 +34,7 @@ func registerConfigRoutes(r *httpx.Router, ctx *RouterContext) {
 
 			// 更新、查询和删除配置 - 需要 config.update/read/delete 权限（带参数的路由放在最后，避免路径冲突）
 			config.PUT("/:id", middleware.Permission(ctx.PermissionService, constants.ResourceConfigUpdate, "write"), configController.UpdateConfig)
-			config.GET("/:id", middleware.Permission(ctx.PermissionService, constants.ResourceConfigRead, "read"), configController.GetConfigById)
+			config.GET("/:id", middleware.Permission(ctx.PermissionService, constants.ResourceConfigRead, "read"), configController.GetConfigByID)
 			config.DELETE("/:id", middleware.Permission(ctx.PermissionService, constants.ResourceConfigDelete, "write"), configController.DeleteConfig)
 		}
 	}

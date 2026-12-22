@@ -52,7 +52,7 @@ func (p *ImageCaptchaProvider) GetType() CaptchaType {
 }
 
 // Generate 执行业务逻辑。
-func (p *ImageCaptchaProvider) Generate(ctx context.Context, params interface{}) (*CaptchaData, error) {
+func (p *ImageCaptchaProvider) Generate(ctx context.Context, params any) (*CaptchaData, error) {
 	// 生成验证码ID
 	captchaID := uuid.New().String()
 
@@ -82,9 +82,9 @@ func (p *ImageCaptchaProvider) Generate(ctx context.Context, params interface{})
 }
 
 // Verify 执行业务逻辑。
-func (p *ImageCaptchaProvider) Verify(ctx context.Context, params interface{}) error {
+func (p *ImageCaptchaProvider) Verify(ctx context.Context, params any) error {
 	// 解析参数为 map
-	paramsMap, ok := params.(map[string]interface{})
+	paramsMap, ok := params.(map[string]any)
 	if !ok {
 		return errors.New("验证参数类型错误")
 	}

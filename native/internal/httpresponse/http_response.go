@@ -1,32 +1,31 @@
 package response
 
 import (
+	"errors"
 	"net/http"
-	"runtime/debug"
 
-	"github.com/gcc798/microservice-kit/internal/utils/errors"
+	apperrors "github.com/gcc798/microservice-kit/internal/utils/errors"
 	"github.com/labstack/echo/v5"
-	"go.uber.org/zap"
 )
 
 const (
-	// CodeOK 定义业务常量。
+	// CodeOK 表示请求处理成功。
 	CodeOK = 200
-	// CodeBadRequest 定义业务常量。
+	// CodeBadRequest 表示请求参数或业务条件不满足。
 	CodeBadRequest = 400
-	// CodeUnauthorized 定义业务常量。
+	// CodeUnauthorized 表示身份凭据缺失或无效。
 	CodeUnauthorized = 401
-	// CodeForbidden 定义业务常量。
+	// CodeForbidden 表示当前身份无权执行操作。
 	CodeForbidden = 403
-	// CodeNotFound 定义业务常量。
+	// CodeNotFound 表示请求的资源不存在。
 	CodeNotFound = 404
-	// CodeTimeout 定义业务常量。
+	// CodeTimeout 表示请求处理超时。
 	CodeTimeout = 408
-	// CodeTooManyRequests 定义业务常量。
+	// CodeTooManyRequests 表示请求频率超过限制。
 	CodeTooManyRequests = 429
-	// CodeServerError 定义业务常量。
+	// CodeServerError 表示服务内部异常。
 	CodeServerError = 500
-	// CodeInvalidParam 定义业务常量。
+	// CodeInvalidParam 表示字段校验失败。
 	CodeInvalidParam = 400
 
 	defaultSuccessMsg = "操作成功"
@@ -37,22 +36,22 @@ const (
 //
 //	@Description	API 统一响应格式
 type Response struct {
-	Code int         `json:"code" example:"200"`        // 业务状态码
-	Msg  string      `json:"msg" example:"操作成功"`        // 响应消息
-	Data interface{} `json:"data" swaggertype:"object"` // 响应数据
+	Code int    `json:"code" example:"200"`        // 业务状态码
+	Msg  string `json:"msg" example:"操作成功"`        // 响应消息
+	Data any    `json:"data" swaggertype:"object"` // 响应数据
 }
 
-// Success 执行业务逻辑。
-func Success(c *echo.Context, data interface{}) {
+// Success 使用默认成功消息返回数据。
+func Success(c *echo.Context, data any) {
 	c.JSON(200, Response{Code: CodeOK, Msg: defaultSuccessMsg, Data: data})
 }
 
-// SuccessWithMsg 执行业务逻辑。
-func SuccessWithMsg(c *echo.Context, msg string, data interface{}) {
+// SuccessWithMsg 使用指定的成功消息返回数据。
+func SuccessWithMsg(c *echo.Context, msg string, data any) {
 	c.JSON(200, Response{Code: CodeOK, Msg: msg, Data: data})
 }
 
-// Fail 执行业务逻辑。
+// Fail 返回服务错误，空消息使用默认失败提示。
 func Fail(c *echo.Context, msg string) {
 	if msg == "" {
 		msg = defaultFailMsg
@@ -60,138 +59,56 @@ func Fail(c *echo.Context, msg string) {
 	c.JSON(http.StatusInternalServerError, Response{Code: CodeServerError, Msg: msg})
 }
 
-// FailWithMsg 执行业务逻辑。
+// FailWithMsg 使用指定消息返回服务错误。
 func FailWithMsg(c *echo.Context, msg string) { Fail(c, msg) }
 
-// BadRequest 执行业务逻辑。
+// BadRequest 返回客户端可以修正的请求错误。
 func BadRequest(c *echo.Context, msg string) {
 	c.JSON(http.StatusBadRequest, Response{Code: CodeBadRequest, Msg: msg})
 }
 
-// Unauthorized 执行业务逻辑。
+// Unauthorized 提示客户端重新认证。
 func Unauthorized(c *echo.Context, msg string) {
 	c.JSON(http.StatusUnauthorized, Response{Code: CodeUnauthorized, Msg: msg})
 }
 
-// Forbidden 执行业务逻辑。
+// Forbidden 拒绝已认证但权限不足的请求。
 func Forbidden(c *echo.Context, msg string) {
 	c.JSON(http.StatusForbidden, Response{Code: CodeForbidden, Msg: msg})
 }
 
-// NotFound 执行业务逻辑。
+// NotFound 告知客户端请求的资源不存在。
 func NotFound(c *echo.Context, msg string) {
 	c.JSON(http.StatusNotFound, Response{Code: CodeNotFound, Msg: msg})
 }
 
-// InternalServerError 执行业务逻辑。
+// InternalServerError 返回可公开的服务异常提示。
 func InternalServerError(c *echo.Context, msg string) {
 	c.JSON(http.StatusInternalServerError, Response{Code: CodeServerError, Msg: msg})
 }
 
-// Error 处理结构化错误（增强版：支持类型区分和日志记录）
+// Error 识别包装后的业务错误。系统故障只返回安全提示，诊断信息由请求日志统一记录。
 func Error(c *echo.Context, err error) {
-	if appErr, ok := err.(*errors.AppError); ok {
-		// 获取 logger（从 context 中获取，如果没有则使用默认行为）
-		loggerValue := c.Get("logger")
-		var logger *zap.Logger
-		if loggerValue != nil {
-			if l, ok := loggerValue.(*zap.Logger); ok {
-				logger = l
-			}
+	var appErr *apperrors.AppError
+	if errors.As(err, &appErr) && appErr != nil {
+		if appErr.IsBusiness() {
+			c.JSON(appErr.HTTPStatus(), Response{Code: int(appErr.Code), Msg: appErr.GetUserMessage(), Data: appErr.Details})
+			return
 		}
-
-		// 根据错误类型进行不同处理
-		switch {
-		case appErr.IsBusiness():
-			// 业务错误：直接返回自定义消息给用户
-			if logger != nil {
-				logger.Warn("业务逻辑错误",
-					zap.Int("code", int(appErr.Code)),
-					zap.String("message", appErr.Message),
-					zap.String("path", c.Request().URL.Path))
-			}
-			c.JSON(appErr.HTTPStatus(), Response{
-				Code: int(appErr.Code),
-				Msg:  appErr.GetUserMessage(), // 直接返回业务消息
-				Data: appErr.Details,
-			})
-
-		case appErr.IsInfrastructure():
-			// 基础设施错误：记录详细日志，返回统一文案
-			if logger != nil {
-				logger.Error("基础设施错误",
-					zap.Int("code", int(appErr.Code)),
-					zap.String("internal_message", appErr.Message),
-					zap.Error(appErr.RawErr),
-					zap.String("path", c.Request().URL.Path),
-					zap.Any("params", c.Request().URL.Query()),
-					zap.String("method", c.Request().Method))
-			}
-			c.JSON(http.StatusInternalServerError, Response{
-				Code: int(appErr.Code),
-				Msg:  appErr.GetUserMessage(), // 返回统一的用户友好文案
-				Data: nil,
-			})
-
-		case appErr.IsSystem():
-			// 系统错误：记录详细堆栈，返回通用异常提示
-			if logger != nil {
-				logger.Error("系统异常",
-					zap.Int("code", int(appErr.Code)),
-					zap.String("internal_message", appErr.Message),
-					zap.Error(appErr.RawErr),
-					zap.String("path", c.Request().URL.Path),
-					zap.Any("params", c.Request().URL.Query()),
-					zap.String("method", c.Request().Method),
-					zap.String("stack", string(debug.Stack()))) // 记录堆栈
-			}
-			c.JSON(http.StatusInternalServerError, Response{
-				Code: int(appErr.Code),
-				Msg:  appErr.GetUserMessage(), // 返回"系统异常"统一文案
-				Data: nil,
-			})
-
-		default:
-			// 未知类型，按系统错误处理
-			if logger != nil {
-				logger.Error("未分类错误",
-					zap.Int("code", int(appErr.Code)),
-					zap.String("message", appErr.Message),
-					zap.Error(appErr.RawErr))
-			}
-			c.JSON(http.StatusInternalServerError, Response{
-				Code: CodeServerError,
-				Msg:  "系统繁忙，请稍后重试",
-				Data: nil,
-			})
-		}
+		c.Set("response_error", err)
+		c.JSON(http.StatusInternalServerError, Response{Code: int(appErr.Code), Msg: appErr.GetUserMessage()})
 		return
 	}
-
-	// 非 AppError 类型（普通 error），按系统错误处理
-	loggerValue := c.Get("logger")
-	if loggerValue != nil {
-		if logger, ok := loggerValue.(*zap.Logger); ok {
-			logger.Error("未捕获的系统错误",
-				zap.Error(err),
-				zap.String("path", c.Request().URL.Path),
-				zap.String("stack", string(debug.Stack())))
-		}
-	}
-
-	c.JSON(http.StatusInternalServerError, Response{
-		Code: CodeServerError,
-		Msg:  "系统异常，请联系管理员",
-		Data: nil,
-	})
+	c.Set("response_error", err)
+	InternalServerError(c, "系统异常，请联系管理员")
 }
 
-// SuccessCode 执行业务逻辑。
-func SuccessCode(c *echo.Context, code int, data interface{}) {
+// SuccessCode 以 HTTP 200 返回指定业务码和结果。
+func SuccessCode(c *echo.Context, code int, data any) {
 	c.JSON(200, Response{Code: code, Msg: defaultSuccessMsg, Data: data})
 }
 
-// FailCode 执行业务逻辑。
+// FailCode 将 400 至 599 的业务码同时用作 HTTP 状态码。
 func FailCode(c *echo.Context, code int, msg string) {
 	status := http.StatusOK
 	if code >= 400 && code <= 599 {

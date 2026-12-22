@@ -20,8 +20,7 @@ const _ = grpc.SupportPackageIsVersion9
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 //
 // ResourceService 暂无跨服务方法；资源清理在 Resource Worker 内执行。
-type ResourceServiceClient interface {
-}
+type ResourceServiceClient any
 
 type resourceServiceClient struct {
 	cc grpc.ClientConnInterface

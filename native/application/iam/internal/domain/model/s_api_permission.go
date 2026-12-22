@@ -7,7 +7,7 @@ import (
 // ApiPermission API 权限资源树。
 type ApiPermission struct {
 	ID          int64           `gorm:"column:id;type:bigint;primaryKey;autoIncrement:false" autogen:"int64" json:"id"`
-	ParentId    int64           `gorm:"column:parent_id;type:bigint;default:0;index" json:"parentId"`
+	ParentID    int64           `gorm:"column:parent_id;type:bigint;default:0;index" json:"parentId"`
 	Module      string          `gorm:"column:module;type:varchar(64);not null;index" json:"module"`
 	Code        string          `gorm:"column:code;type:varchar(128);uniqueIndex;not null" json:"code"`
 	Name        string          `gorm:"column:name;type:varchar(64);not null" json:"name"`

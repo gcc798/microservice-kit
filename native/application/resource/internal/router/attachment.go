@@ -9,7 +9,7 @@ import (
 
 // registerAttachmentRoutes 注册附件管理路由
 func registerAttachmentRoutes(r *httpx.Router, ctx *RouterContext) {
-	attachmentController := controller.NewAttachmentController(ctx.Attachments, ctx.Logger)
+	attachmentController := controller.NewAttachmentController(ctx.Attachments)
 
 	// 附件管理路由组（需要认证和权限）
 	attachments := r.Group("/api/v1/attachment")

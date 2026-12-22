@@ -11,7 +11,7 @@ import (
 // Org 系统组织表（多租户）
 type Org struct {
 	ID          int64           `gorm:"column:id;type:bigint;primaryKey;autoIncrement:false" autogen:"int64" json:"id"` // 组织ID（使用分布式ID）
-	ParentId    int64           `gorm:"column:parent_id;type:bigint;default:0;index" json:"parentId"`                   // 父组织ID（0表示根组织）
+	ParentID    int64           `gorm:"column:parent_id;type:bigint;default:0;index" json:"parentId"`                   // 父组织ID（0表示根组织）
 	Ancestors   string          `gorm:"column:ancestors;type:varchar(512)" json:"ancestors"`                            // 祖级列表（逗号分隔，例如: "0,1,2"）
 	OrgName     string          `gorm:"column:org_name;type:varchar(128);not null" json:"orgName"`                      // 组织名称
 	OrgCode     string          `gorm:"column:org_code;type:varchar(64);uniqueIndex" json:"orgCode"`                    // 组织编码（唯一）

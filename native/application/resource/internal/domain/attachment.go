@@ -23,10 +23,10 @@ type Attachment struct {
 	FileType      string           `gorm:"column:file_type;type:varchar(128)" json:"fileType"`                             // 文件类型（MIME Type）
 	FileExt       string           `gorm:"column:file_ext;type:varchar(32)" json:"fileExt"`                                // 文件扩展名
 	BusinessType  string           `gorm:"column:business_type;type:varchar(64);index" json:"businessType"`                // 业务类型
-	BusinessId    string           `gorm:"column:business_id;type:varchar(64);index" json:"businessId"`                    // 业务ID
+	BusinessID    string           `gorm:"column:business_id;type:varchar(64);index" json:"businessId"`                    // 业务ID
 	BusinessField string           `gorm:"column:business_field;type:varchar(64)" json:"businessField"`                    // 业务字段
 	IsPublic      bool             `gorm:"column:is_public;type:boolean;default:false" json:"isPublic"`                    // 是否公开访问
-	AccessUrl     string           `gorm:"column:access_url;type:varchar(1024)" json:"accessUrl"`                          // 访问URL
+	AccessURL     string           `gorm:"column:access_url;type:varchar(1024)" json:"accessUrl"`                          // 访问URL
 	Metadata      *json.RawMessage `gorm:"column:metadata;type:jsonb" json:"metadata"`                                     // JSON元数据
 	Status        int32            `gorm:"column:status;type:smallint;default:0" json:"status"`                            // 状态：0正常 1已删除 2待删除
 	ExpireTime    utils.LocalTime  `gorm:"column:expire_time;type:timestamptz" json:"expireTime"`                          // 过期时间

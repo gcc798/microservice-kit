@@ -4,13 +4,12 @@ import (
 	iam "github.com/gcc798/microservice-kit/application/iam/internal/domain"
 	"github.com/gcc798/microservice-kit/application/iam/internal/request"
 	"github.com/gcc798/microservice-kit/application/iam/internal/response"
-	"github.com/gcc798/microservice-kit/internal/logger"
-	"github.com/gcc798/microservice-kit/internal/platform/jwt"
+
 	"github.com/gcc798/microservice-kit/internal/httputils"
+	"github.com/gcc798/microservice-kit/internal/platform/jwt"
 	_ "github.com/gcc798/microservice-kit/internal/utils/pagination"
 	"github.com/gcc798/microservice-kit/internal/validator"
 	"github.com/labstack/echo/v5"
-	"go.uber.org/zap"
 )
 
 // OrgController 组织控制器接口
@@ -19,21 +18,20 @@ type OrgController interface {
 	Update(c *echo.Context)      // 更新组织
 	Delete(c *echo.Context)      // 删除组织
 	BatchDelete(c *echo.Context) // 批量删除组织
-	GetById(c *echo.Context)     // 根据ID查询组织
+	GetByID(c *echo.Context)     // 根据ID查询组织
 	GetTree(c *echo.Context)     // 获取组织树
 	PageOrg(c *echo.Context)     // 分页查询组织列表
 }
 
 type orgController struct {
-	logger     logger.Logger
 	base       *BaseController
 	orgService iam.OrgService
 }
 
-// NewOrgController 创建组件实例。
-func NewOrgController(tokens *jwt.Jwt, tokenHeader string, log logger.Logger, service iam.OrgService) OrgController {
+// NewOrgController 创建组织树管理处理器。
+func NewOrgController(tokens *jwt.Jwt, tokenHeader string, service iam.OrgService) OrgController {
 	return &orgController{
-		logger: log, base: NewBaseController(tokens, tokenHeader), orgService: service,
+		base: NewBaseController(tokens, tokenHeader), orgService: service,
 	}
 }
 
@@ -59,18 +57,21 @@ func (h *orgController) Create(c *echo.Context) {
 		return
 	}
 
-	currentUserId, _ := h.base.GetUserId(c)
-	req.CreateBy = currentUserId
-	req.UpdateBy = currentUserId
-
-	orgId, err := h.orgService.Create(c.Request().Context(), &req)
+	currentUserID, err := h.base.GetUserID(c)
 	if err != nil {
-		h.logger.Error("创建组织失败", zap.Error(err))
-		response.FailWithMsg(c, err.Error())
+		response.Unauthorized(c, "登录已失效")
+		return
+	}
+	req.CreateBy = currentUserID
+	req.UpdateBy = currentUserID
+
+	orgID, err := h.orgService.Create(c.Request().Context(), &req)
+	if err != nil {
+		response.Error(c, err)
 		return
 	}
 
-	response.Success(c, orgId)
+	response.Success(c, orgID)
 }
 
 // Update 更新组织
@@ -91,7 +92,7 @@ func (h *orgController) Create(c *echo.Context) {
 //	@Router			/api/v1/org/{id} [put]
 //	@Security		Bearer
 func (h *orgController) Update(c *echo.Context) {
-	orgId, err := utils.ParseInt64Param(c, "id", "required")
+	orgID, err := utils.ParseInt64Param(c, "id", "required")
 	if err != nil {
 		response.FailCode(c, response.CodeInvalidParam, err.Error())
 		return
@@ -103,13 +104,16 @@ func (h *orgController) Update(c *echo.Context) {
 		return
 	}
 
-	req.OrgId = orgId
-	currentUserId, _ := h.base.GetUserId(c)
-	req.UpdateBy = currentUserId
+	req.OrgID = orgID
+	currentUserID, err := h.base.GetUserID(c)
+	if err != nil {
+		response.Unauthorized(c, "登录已失效")
+		return
+	}
+	req.UpdateBy = currentUserID
 
 	if err := h.orgService.Update(c.Request().Context(), &req); err != nil {
-		h.logger.Error("更新组织失败", zap.Error(err))
-		response.FailWithMsg(c, err.Error())
+		response.Error(c, err)
 		return
 	}
 
@@ -133,15 +137,14 @@ func (h *orgController) Update(c *echo.Context) {
 //	@Router			/api/v1/org/{id} [delete]
 //	@Security		Bearer
 func (h *orgController) Delete(c *echo.Context) {
-	orgId, err := utils.ParseInt64Param(c, "id", "required")
+	orgID, err := utils.ParseInt64Param(c, "id", "required")
 	if err != nil {
 		response.FailCode(c, response.CodeInvalidParam, err.Error())
 		return
 	}
 
-	if err := h.orgService.Delete(c.Request().Context(), orgId); err != nil {
-		h.logger.Error("删除组织失败", zap.Error(err))
-		response.FailWithMsg(c, err.Error())
+	if err := h.orgService.Delete(c.Request().Context(), orgID); err != nil {
+		response.Error(c, err)
 		return
 	}
 
@@ -171,15 +174,14 @@ func (h *orgController) BatchDelete(c *echo.Context) {
 	}
 
 	if err := h.orgService.BatchDelete(c.Request().Context(), req.IDs); err != nil {
-		h.logger.Error("批量删除组织失败", zap.Error(err))
-		response.FailWithMsg(c, err.Error())
+		response.Error(c, err)
 		return
 	}
 
 	response.Success(c, "ok")
 }
 
-// GetById 根据ID查询组织
+// GetByID 根据ID查询组织
 //
 //	@Summary		查询组织详情
 //	@Description	根据组织ID查询组织详细信息
@@ -195,17 +197,16 @@ func (h *orgController) BatchDelete(c *echo.Context) {
 //	@Failure		500				{object}	response.Response				"服务器错误"
 //	@Router			/api/v1/org/{id} [get]
 //	@Security		Bearer
-func (h *orgController) GetById(c *echo.Context) {
-	orgId, err := utils.ParseInt64Param(c, "id", "required")
+func (h *orgController) GetByID(c *echo.Context) {
+	orgID, err := utils.ParseInt64Param(c, "id", "required")
 	if err != nil {
 		response.FailCode(c, response.CodeInvalidParam, err.Error())
 		return
 	}
 
-	org, err := h.orgService.GetById(c.Request().Context(), orgId)
+	org, err := h.orgService.GetByID(c.Request().Context(), orgID)
 	if err != nil {
-		h.logger.Error("查询组织失败", zap.Error(err))
-		response.FailWithMsg(c, err.Error())
+		response.Error(c, err)
 		return
 	}
 
@@ -228,8 +229,7 @@ func (h *orgController) GetById(c *echo.Context) {
 func (h *orgController) GetTree(c *echo.Context) {
 	orgs, err := h.orgService.GetTree(c.Request().Context())
 	if err != nil {
-		h.logger.Error("查询组织树失败", zap.Error(err))
-		response.FailWithMsg(c, err.Error())
+		response.Error(c, err)
 		return
 	}
 
@@ -263,10 +263,9 @@ func (h *orgController) PageOrg(c *echo.Context) {
 		req.PageSize = 10
 	}
 
-	page, err := h.orgService.Page(c.Request().Context(), req.PageNum, req.PageSize, req.OrgName, req.OrgCode, req.Status, req.ParentId)
+	page, err := h.orgService.Page(c.Request().Context(), req.PageNum, req.PageSize, req.OrgName, req.OrgCode, req.Status, req.ParentID)
 	if err != nil {
-		h.logger.Error("分页查询组织列表失败", zap.Error(err))
-		response.FailWithMsg(c, err.Error())
+		response.Error(c, err)
 		return
 	}
 

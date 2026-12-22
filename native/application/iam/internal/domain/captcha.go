@@ -9,10 +9,10 @@ import (
 // CaptchaService 验证码服务接口
 type CaptchaService interface {
 	// Generate 生成验证码
-	Generate(ctx context.Context, captchaType captcha.CaptchaType, params interface{}) (*captcha.CaptchaData, error)
+	Generate(ctx context.Context, captchaType captcha.CaptchaType, params any) (*captcha.CaptchaData, error)
 
 	// Verify 验证验证码
-	Verify(ctx context.Context, captchaType captcha.CaptchaType, params interface{}) error
+	Verify(ctx context.Context, captchaType captcha.CaptchaType, params any) error
 
 	// GetEnabledTypes 获取已启用的验证码类型
 	GetEnabledTypes(ctx context.Context) ([]captcha.CaptchaType, error)
@@ -40,12 +40,12 @@ func NewCaptchaService(provider CaptchaProvider) CaptchaService {
 }
 
 // Generate 执行业务逻辑。
-func (s *captchaService) Generate(ctx context.Context, captchaType captcha.CaptchaType, params interface{}) (*captcha.CaptchaData, error) {
+func (s *captchaService) Generate(ctx context.Context, captchaType captcha.CaptchaType, params any) (*captcha.CaptchaData, error) {
 	return s.provider.Generate(ctx, captchaType, params)
 }
 
 // Verify 执行业务逻辑。
-func (s *captchaService) Verify(ctx context.Context, captchaType captcha.CaptchaType, params interface{}) error {
+func (s *captchaService) Verify(ctx context.Context, captchaType captcha.CaptchaType, params any) error {
 	return s.provider.Verify(ctx, captchaType, params)
 }
 

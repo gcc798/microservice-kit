@@ -1,6 +1,6 @@
 module github.com/gcc798/microservice-kit
 
-go 1.26.5
+go 1.27.4
 
 require (
 	github.com/XSAM/otelsql v0.40.0

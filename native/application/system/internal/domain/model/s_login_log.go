@@ -42,7 +42,7 @@ func (l *LoginLog) Create(db *gorm.DB) error {
 }
 
 // Update 更新登录日志
-func (l *LoginLog) Update(db *gorm.DB, id int64, updates map[string]interface{}) error {
+func (l *LoginLog) Update(db *gorm.DB, id int64, updates map[string]any) error {
 	return db.Model(&LoginLog{}).Where("id = ?", id).Updates(updates).Error
 }
 

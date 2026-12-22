@@ -66,7 +66,7 @@ func (c *Config) Create(db *gorm.DB) error {
 }
 
 // Update 更新配置
-func (c *Config) Update(db *gorm.DB, id int64, updates map[string]interface{}) error {
+func (c *Config) Update(db *gorm.DB, id int64, updates map[string]any) error {
 	return db.Model(&Config{}).Where("id = ?", id).Updates(updates).Error
 }
 

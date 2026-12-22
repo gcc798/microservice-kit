@@ -110,7 +110,7 @@ func RegisterIAMServiceServer(s grpc.ServiceRegistrar, srv IAMServiceServer) {
 	s.RegisterService(&IAMService_ServiceDesc, srv)
 }
 
-func _IAMService_ValidateAccessToken_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+func _IAMService_ValidateAccessToken_Handler(srv any, ctx context.Context, dec func(any) error, interceptor grpc.UnaryServerInterceptor) (any, error) {
 	in := new(ValidateAccessTokenRequest)
 	if err := dec(in); err != nil {
 		return nil, err
@@ -122,13 +122,13 @@ func _IAMService_ValidateAccessToken_Handler(srv interface{}, ctx context.Contex
 		Server:     srv,
 		FullMethod: IAMService_ValidateAccessToken_FullMethodName,
 	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+	handler := func(ctx context.Context, req any) (any, error) {
 		return srv.(IAMServiceServer).ValidateAccessToken(ctx, req.(*ValidateAccessTokenRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
 
-func _IAMService_CheckPermission_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+func _IAMService_CheckPermission_Handler(srv any, ctx context.Context, dec func(any) error, interceptor grpc.UnaryServerInterceptor) (any, error) {
 	in := new(CheckPermissionRequest)
 	if err := dec(in); err != nil {
 		return nil, err
@@ -140,7 +140,7 @@ func _IAMService_CheckPermission_Handler(srv interface{}, ctx context.Context, d
 		Server:     srv,
 		FullMethod: IAMService_CheckPermission_FullMethodName,
 	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+	handler := func(ctx context.Context, req any) (any, error) {
 		return srv.(IAMServiceServer).CheckPermission(ctx, req.(*CheckPermissionRequest))
 	}
 	return interceptor(ctx, in, info, handler)

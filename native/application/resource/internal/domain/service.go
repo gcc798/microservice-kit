@@ -13,18 +13,19 @@ import (
 	"github.com/gcc798/microservice-kit/internal/logger"
 	"github.com/gcc798/microservice-kit/internal/platform/storage"
 	"github.com/gcc798/microservice-kit/internal/utils"
+	apperrors "github.com/gcc798/microservice-kit/internal/utils/errors"
 	"github.com/gcc798/microservice-kit/internal/utils/pagination"
 	"go.uber.org/zap"
 	"gorm.io/gorm"
 )
 
 // ErrAttachmentNotFound 附件不存在。
-var ErrAttachmentNotFound = errors.New("附件不存在")
+var ErrAttachmentNotFound = apperrors.NewBusiness(apperrors.CodeNotFound, "附件不存在")
 
 // BindInput 绑定附件到业务的入参。
 type BindInput struct {
 	BusinessType  string
-	BusinessId    string
+	BusinessID    string
 	BusinessField string
 	IsPublic      bool
 	Metadata      map[string]any
@@ -43,12 +44,12 @@ type PageQuery struct {
 // AttachmentService 附件领域服务。
 type AttachmentService interface {
 	UploadFile(ctx context.Context, r io.Reader, filename, contentType string, size int64) (*Attachment, error)
-	BindToBusiness(ctx context.Context, attachmentId int64, in BindInput) error
-	Download(ctx context.Context, attachmentId int64) (io.ReadCloser, string, error)
-	Delete(ctx context.Context, attachmentId int64) error
-	GetURL(ctx context.Context, attachmentId int64, expires time.Duration) (string, error)
-	GetById(ctx context.Context, attachmentId int64) (*Attachment, error)
-	ListByBusiness(ctx context.Context, businessType, businessId string) ([]*Attachment, error)
+	BindToBusiness(ctx context.Context, attachmentID int64, in BindInput) error
+	Download(ctx context.Context, attachmentID int64) (io.ReadCloser, string, error)
+	Delete(ctx context.Context, attachmentID int64) error
+	GetURL(ctx context.Context, attachmentID int64, expires time.Duration) (string, error)
+	GetByID(ctx context.Context, attachmentID int64) (*Attachment, error)
+	ListByBusiness(ctx context.Context, businessType, businessID string) ([]*Attachment, error)
 	Page(ctx context.Context, q PageQuery) (*pagination.Page[Attachment], error)
 	CleanExpired(ctx context.Context) (cleaned, failed int64, err error)
 }
@@ -102,18 +103,18 @@ func (s *attachmentService) UploadFile(ctx context.Context, r io.Reader, filenam
 }
 
 // BindToBusiness 绑定附件到业务（步骤2）。
-func (s *attachmentService) BindToBusiness(ctx context.Context, attachmentId int64, in BindInput) error {
-	attachment, err := s.GetById(ctx, attachmentId)
+func (s *attachmentService) BindToBusiness(ctx context.Context, attachmentID int64, in BindInput) error {
+	attachment, err := s.GetByID(ctx, attachmentID)
 	if err != nil {
 		return err
 	}
 
 	// 公开文件生成永久访问 URL，失败不阻断绑定
-	var accessUrl string
+	var accessURL string
 	if in.IsPublic {
-		accessUrl, err = s.storage.GetURL(ctx, attachment.FileKey, 0)
+		accessURL, err = s.storage.GetURL(ctx, attachment.FileKey, 0)
 		if err != nil {
-			s.logger.Warn("获取访问 URL 失败", zap.Int64("attachmentId", attachmentId), zap.Error(err))
+			s.logger.Warn("获取访问 URL 失败", zap.Int64("attachmentId", attachmentID), zap.Error(err))
 		}
 	}
 
@@ -129,15 +130,15 @@ func (s *attachmentService) BindToBusiness(ctx context.Context, attachmentId int
 
 	updates := map[string]any{
 		"business_type":  in.BusinessType,
-		"business_id":    in.BusinessId,
+		"business_id":    in.BusinessID,
 		"business_field": in.BusinessField,
 		"is_public":      in.IsPublic,
-		"access_url":     accessUrl,
+		"access_url":     accessURL,
 		"metadata":       metadata,
 	}
 	// 绑定时必须清除临时期限。清理任务若已抢先标记删除，绑定不得报告成功。
 	updates["expire_time"] = in.ExpireTime
-	result := s.db.WithContext(ctx).Model(&Attachment{}).Where("id = ? AND status = ?", attachmentId, StatusNormal).Updates(updates)
+	result := s.db.WithContext(ctx).Model(&Attachment{}).Where("id = ? AND status = ?", attachmentID, StatusNormal).Updates(updates)
 	if result.Error != nil {
 		return fmt.Errorf("绑定附件到业务失败: %w", result.Error)
 	}
@@ -146,16 +147,16 @@ func (s *attachmentService) BindToBusiness(ctx context.Context, attachmentId int
 	}
 
 	s.logger.Info("绑定附件到业务成功",
-		zap.Int64("attachmentId", attachmentId),
+		zap.Int64("attachmentId", attachmentID),
 		zap.String("businessType", in.BusinessType),
-		zap.String("businessId", in.BusinessId))
+		zap.String("businessId", in.BusinessID))
 
 	return nil
 }
 
 // Download 下载附件，返回内容流与原始文件名。
-func (s *attachmentService) Download(ctx context.Context, attachmentId int64) (io.ReadCloser, string, error) {
-	attachment, err := s.GetById(ctx, attachmentId)
+func (s *attachmentService) Download(ctx context.Context, attachmentID int64) (io.ReadCloser, string, error) {
+	attachment, err := s.GetByID(ctx, attachmentID)
 	if err != nil {
 		return nil, "", err
 	}
@@ -211,14 +212,14 @@ func (s *attachmentService) deleteObject(ctx context.Context, a Attachment, cuto
 }
 
 // GetURL 获取附件访问 URL，expires 为 0 表示永久。
-func (s *attachmentService) GetURL(ctx context.Context, attachmentId int64, expires time.Duration) (string, error) {
-	attachment, err := s.GetById(ctx, attachmentId)
+func (s *attachmentService) GetURL(ctx context.Context, attachmentID int64, expires time.Duration) (string, error) {
+	attachment, err := s.GetByID(ctx, attachmentID)
 	if err != nil {
 		return "", err
 	}
 
-	if attachment.IsPublic && attachment.AccessUrl != "" && expires == 0 {
-		return attachment.AccessUrl, nil
+	if attachment.IsPublic && attachment.AccessURL != "" && expires == 0 {
+		return attachment.AccessURL, nil
 	}
 
 	url, err := s.storage.GetURL(ctx, attachment.FileKey, expires)
@@ -229,11 +230,11 @@ func (s *attachmentService) GetURL(ctx context.Context, attachmentId int64, expi
 	return url, nil
 }
 
-// GetById 根据 ID 查询未删除的附件。
-func (s *attachmentService) GetById(ctx context.Context, attachmentId int64) (*Attachment, error) {
+// GetByID 根据 ID 查询未删除的附件。
+func (s *attachmentService) GetByID(ctx context.Context, attachmentID int64) (*Attachment, error) {
 	var attachment Attachment
 	if err := s.db.WithContext(ctx).
-		Where("id = ? AND status = ?", attachmentId, StatusNormal).
+		Where("id = ? AND status = ?", attachmentID, StatusNormal).
 		First(&attachment).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, ErrAttachmentNotFound
@@ -244,10 +245,10 @@ func (s *attachmentService) GetById(ctx context.Context, attachmentId int64) (*A
 }
 
 // ListByBusiness 根据业务查询附件列表。
-func (s *attachmentService) ListByBusiness(ctx context.Context, businessType, businessId string) ([]*Attachment, error) {
+func (s *attachmentService) ListByBusiness(ctx context.Context, businessType, businessID string) ([]*Attachment, error) {
 	var attachments []*Attachment
 	if err := s.db.WithContext(ctx).
-		Where("business_type = ? AND business_id = ? AND status = ?", businessType, businessId, StatusNormal).
+		Where("business_type = ? AND business_id = ? AND status = ?", businessType, businessID, StatusNormal).
 		Order("create_time DESC").
 		Find(&attachments).Error; err != nil {
 		return nil, fmt.Errorf("查询附件列表失败: %w", err)

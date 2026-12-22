@@ -6,6 +6,7 @@ import (
 	iam "github.com/gcc798/microservice-kit/application/iam/internal/domain"
 	"github.com/gcc798/microservice-kit/application/iam/internal/domain/model"
 	"github.com/gcc798/microservice-kit/application/iam/internal/response"
+	"github.com/gcc798/microservice-kit/internal/validator"
 	"github.com/labstack/echo/v5"
 )
 
@@ -14,7 +15,7 @@ type MenuController interface {
 	GetUserMenuTree(ctx *echo.Context) // 获取当前用户的菜单树
 	GetMenuTree(ctx *echo.Context)     // 获取所有菜单树
 	GetMenuList(ctx *echo.Context)     // 获取菜单列表
-	GetMenuById(ctx *echo.Context)     // 获取菜单详情
+	GetMenuByID(ctx *echo.Context)     // 获取菜单详情
 	CreateMenu(ctx *echo.Context)      // 创建菜单
 	UpdateMenu(ctx *echo.Context)      // 更新菜单
 	DeleteMenu(ctx *echo.Context)      // 删除菜单
@@ -24,7 +25,7 @@ type menuController struct {
 	menuService *iam.MenuService
 }
 
-// NewMenuController 创建组件实例。
+// NewMenuController 创建菜单和权限关联处理器。
 func NewMenuController(menuService *iam.MenuService) MenuController {
 	return &menuController{
 		menuService: menuService,
@@ -44,21 +45,21 @@ func NewMenuController(menuService *iam.MenuService) MenuController {
 //	@Failure		500	{object}	response.Response							"服务器错误"
 //	@Router			/api/v1/menu/user/tree [get]
 func (c *menuController) GetUserMenuTree(ctx *echo.Context) {
-	userId := ctx.Get("userId")
-	if userId == nil {
+	userID := ctx.Get("userId")
+	if userID == nil {
 		response.FailCode(ctx, response.CodeUnauthorized, "未授权")
 		return
 	}
 
-	userIdInt64, ok := userId.(int64)
+	userIdInt64, ok := userID.(int64)
 	if !ok {
 		response.FailCode(ctx, response.CodeServerError, "用户ID类型错误")
 		return
 	}
 
-	tree, err := c.menuService.GetUserMenuTree(userIdInt64)
+	tree, err := c.menuService.GetUserMenuTree(ctx.Request().Context(), userIdInt64)
 	if err != nil {
-		response.FailCode(ctx, response.CodeServerError, err.Error())
+		response.Error(ctx, err)
 		return
 	}
 
@@ -77,9 +78,9 @@ func (c *menuController) GetUserMenuTree(ctx *echo.Context) {
 //	@Failure		500	{object}	response.Response							"服务器错误"
 //	@Router			/api/v1/menu/tree [get]
 func (c *menuController) GetMenuTree(ctx *echo.Context) {
-	tree, err := c.menuService.GetAllMenuTree()
+	tree, err := c.menuService.GetAllMenuTree(ctx.Request().Context())
 	if err != nil {
-		response.FailCode(ctx, response.CodeServerError, err.Error())
+		response.Error(ctx, err)
 		return
 	}
 
@@ -98,16 +99,16 @@ func (c *menuController) GetMenuTree(ctx *echo.Context) {
 //	@Failure		500	{object}	response.Response						"服务器错误"
 //	@Router			/api/v1/menu [get]
 func (c *menuController) GetMenuList(ctx *echo.Context) {
-	menus, err := c.menuService.GetMenuList()
+	menus, err := c.menuService.GetMenuList(ctx.Request().Context())
 	if err != nil {
-		response.FailCode(ctx, response.CodeServerError, err.Error())
+		response.Error(ctx, err)
 		return
 	}
 
 	response.Success(ctx, menus)
 }
 
-// GetMenuById 获取菜单详情
+// GetMenuByID 获取菜单详情
 //
 //	@Summary		获取菜单详情
 //	@Description	根据菜单ID获取菜单详细信息
@@ -121,16 +122,16 @@ func (c *menuController) GetMenuList(ctx *echo.Context) {
 //	@Failure		404	{object}	response.Response					"菜单不存在"
 //	@Failure		500	{object}	response.Response					"服务器错误"
 //	@Router			/api/v1/menu/{id} [get]
-func (c *menuController) GetMenuById(ctx *echo.Context) {
-	menuId, err := strconv.ParseInt(ctx.Param("id"), 10, 64)
+func (c *menuController) GetMenuByID(ctx *echo.Context) {
+	menuID, err := strconv.ParseInt(ctx.Param("id"), 10, 64)
 	if err != nil {
 		response.FailCode(ctx, response.CodeInvalidParam, "无效的菜单ID")
 		return
 	}
 
-	menu, err := c.menuService.GetMenuById(menuId)
+	menu, err := c.menuService.GetMenuByID(ctx.Request().Context(), menuID)
 	if err != nil {
-		response.FailCode(ctx, response.CodeNotFound, "菜单不存在")
+		response.Error(ctx, err)
 		return
 	}
 
@@ -153,16 +154,16 @@ func (c *menuController) GetMenuById(ctx *echo.Context) {
 func (c *menuController) CreateMenu(ctx *echo.Context) {
 	var menu model.Menu
 	if err := ctx.Bind(&menu); err != nil {
-		response.FailCode(ctx, response.CodeInvalidParam, "参数错误: "+err.Error())
+		response.FailCode(ctx, response.CodeInvalidParam, validator.Translate(err))
 		return
 	}
 
-	userId := ctx.Get("userId")
-	menu.CreateBy = userId.(int64)
-	menu.UpdateBy = userId.(int64)
+	userID := ctx.Get("userId")
+	menu.CreateBy = userID.(int64)
+	menu.UpdateBy = userID.(int64)
 
-	if err := c.menuService.CreateMenu(&menu); err != nil {
-		response.FailCode(ctx, response.CodeServerError, err.Error())
+	if err := c.menuService.CreateMenu(ctx.Request().Context(), &menu); err != nil {
+		response.Error(ctx, err)
 		return
 	}
 
@@ -184,7 +185,7 @@ func (c *menuController) CreateMenu(ctx *echo.Context) {
 //	@Failure		500		{object}	response.Response	"服务器错误"
 //	@Router			/api/v1/menu/{id} [put]
 func (c *menuController) UpdateMenu(ctx *echo.Context) {
-	menuId, err := strconv.ParseInt(ctx.Param("id"), 10, 64)
+	menuID, err := strconv.ParseInt(ctx.Param("id"), 10, 64)
 	if err != nil {
 		response.FailCode(ctx, response.CodeInvalidParam, "无效的菜单ID")
 		return
@@ -192,17 +193,17 @@ func (c *menuController) UpdateMenu(ctx *echo.Context) {
 
 	var menu model.Menu
 	if err := ctx.Bind(&menu); err != nil {
-		response.FailCode(ctx, response.CodeInvalidParam, "参数错误: "+err.Error())
+		response.FailCode(ctx, response.CodeInvalidParam, validator.Translate(err))
 		return
 	}
 
-	menu.ID = menuId
+	menu.ID = menuID
 
-	userId := ctx.Get("userId")
-	menu.UpdateBy = userId.(int64)
+	userID := ctx.Get("userId")
+	menu.UpdateBy = userID.(int64)
 
-	if err := c.menuService.UpdateMenu(&menu); err != nil {
-		response.FailCode(ctx, response.CodeServerError, err.Error())
+	if err := c.menuService.UpdateMenu(ctx.Request().Context(), &menu); err != nil {
+		response.Error(ctx, err)
 		return
 	}
 
@@ -223,14 +224,14 @@ func (c *menuController) UpdateMenu(ctx *echo.Context) {
 //	@Failure		500	{object}	response.Response	"服务器错误"
 //	@Router			/api/v1/menu/{id} [delete]
 func (c *menuController) DeleteMenu(ctx *echo.Context) {
-	menuId, err := strconv.ParseInt(ctx.Param("id"), 10, 64)
+	menuID, err := strconv.ParseInt(ctx.Param("id"), 10, 64)
 	if err != nil {
 		response.FailCode(ctx, response.CodeInvalidParam, "无效的菜单ID")
 		return
 	}
 
-	if err := c.menuService.DeleteMenu(menuId); err != nil {
-		response.FailCode(ctx, response.CodeServerError, err.Error())
+	if err := c.menuService.DeleteMenu(ctx.Request().Context(), menuID); err != nil {
+		response.Error(ctx, err)
 		return
 	}
 

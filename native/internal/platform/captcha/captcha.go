@@ -21,7 +21,7 @@ const (
 type CaptchaData struct {
 	ID       string      `json:"id"`       // 验证码ID
 	Type     CaptchaType `json:"type"`     // 验证码类型
-	Data     interface{} `json:"data"`     // 验证码数据
+	Data     any         `json:"data"`     // 验证码数据
 	ExpireAt time.Time   `json:"expireAt"` // 过期时间
 }
 
@@ -31,10 +31,10 @@ type CaptchaProvider interface {
 	GetType() CaptchaType
 
 	// Generate 生成验证码
-	Generate(ctx context.Context, params interface{}) (*CaptchaData, error)
+	Generate(ctx context.Context, params any) (*CaptchaData, error)
 
 	// Verify 验证验证码
-	Verify(ctx context.Context, params interface{}) error
+	Verify(ctx context.Context, params any) error
 
 	// IsEnabled 是否启用
 	IsEnabled() bool
