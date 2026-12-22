@@ -1,8 +1,8 @@
-# web-react 开发规范
+# web 开发规范
 
 ## 1. 项目目标
 
-`web-react` 是对现有 [web](/Users/guoc/dev/code_go/src/nai-tizi/web) 管理后台的 React 全量重写工程。
+`web` 是对现有 [web](/Users/guoc/dev/code_go/src/nai-tizi/web) 管理后台的 React 全量重写工程。
 
 这份工程同时承担两个目标：
 

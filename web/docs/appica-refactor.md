@@ -9,7 +9,7 @@
 
 ## 目标
 
-- 使用 Appica UI 重构 `web-react`，最终移除 `antd` 和 `@ant-design/icons`。
+- 使用 Appica UI 重构 `web`，最终移除 `antd` 和 `@ant-design/icons`。
 - 保持现有 HTTP 契约、动态路由、权限、CRUD、主题和日志能力不变。
 - 采用适合后台操作的 Appica 视觉语言：中性色、细边框、低阴影、清晰层级和稳定密度。
 - 通过真实 `native` 后端完成登录、列表、编辑和权限流程闭环。
@@ -28,7 +28,7 @@
 
 ## 验收条件
 
-- `rg "antd|@ant-design" web-react/src web-react/package.json` 无结果。
+- `rg "antd|@ant-design" web/src web/package.json` 无结果。
 - `pnpm build` 通过。
 - 登录、退出、Token 刷新、动态菜单和按钮权限正常。
 - 用户、角色、菜单、组织、字典、配置和 API 权限的列表及编辑流程正常。

@@ -1,6 +1,6 @@
-# web-react
+# web
 
-`web-react` 是对现有 `web` 管理后台的 React + TypeScript 重写版本，同时也作为 React 学习工程使用。
+`web` 是对现有 `web` 管理后台的 React + TypeScript 重写版本，同时也作为 React 学习工程使用。
 
 详细开发约束见：[docs/react-dev-spec.md](docs/react-dev-spec.md)
 
@@ -20,7 +20,7 @@
 在项目根目录执行：
 
 ```bash
-cd web-react
+cd web
 pnpm install
 ```
 
@@ -52,7 +52,7 @@ GOCACHE=/tmp/microservice-kit-go-build go run sys.go -f etc/sys-api.yaml
 ### 2. 启动前端开发服务
 
 ```bash
-cd web-react
+cd web
 pnpm dev
 ```
 
@@ -64,16 +64,16 @@ pnpm dev
 ### 3. 生产构建
 
 ```bash
-cd web-react
+cd web
 pnpm build
 ```
 
-构建产物输出到 `web-react/dist`。
+构建产物输出到 `web/dist`。
 
 ### 4. 本地预览构建结果
 
 ```bash
-cd web-react
+cd web
 pnpm preview
 ```
 
@@ -83,11 +83,11 @@ pnpm preview
 
 开发环境配置文件：
 
-- [web-react/.env.development](.env.development)
+- [web/.env.development](.env.development)
 
 生产环境配置文件：
 
-- [web-react/.env.production](.env.production)
+- [web/.env.production](.env.production)
 
 当前支持的主要配置项：
 
@@ -114,7 +114,7 @@ VITE_CLIENT_SECRET=web-secret-2024
 
 ### 2. 修改前端开发端口
 
-开发端口配置在 [web-react/vite.config.ts](vite.config.ts)：
+开发端口配置在 [web/vite.config.ts](vite.config.ts)：
 
 ```ts
 server: {
@@ -166,7 +166,7 @@ pnpm dev
 
 检查两个地方：
 
-- 是否真的修改了 [web-react/.env.development](.env.development) 或 [web-react/.env.production](.env.production)
+- 是否真的修改了 [web/.env.development](.env.development) 或 [web/.env.production](.env.production)
 - 前端开发服务是否已经重启
 
 ## 目录说明

@@ -92,7 +92,7 @@ internal/
 ### HTTP / WebSocket
 
 ```text
-web-react
+web
   -> Gateway
        -> IAM：校验 Access Token
        -> IAM / SYS / Resource：按注册元数据动态代理

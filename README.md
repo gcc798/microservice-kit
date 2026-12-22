@@ -1,6 +1,6 @@
 # microservice-kit
 
-`microservice-kit` 是一个渐进式微服务后台脚手架 Monorepo：`native` 提供业务语义与 HTTP 契约基线，`web-react` 是统一前端，`kratos` 和 `gozero` 只是同一能力的框架化实现方式。
+`microservice-kit` 是一个渐进式微服务后台脚手架 Monorepo：`native` 提供业务语义与 HTTP 契约基线，`web` 是统一前端，`kratos` 和 `gozero` 只是同一能力的框架化实现方式。
 
 ## 先看系统能力
 
@@ -17,7 +17,7 @@
 ## 能力与边界
 
 ```text
-web-react ──统一 HTTP / WS──> Gateway ──动态路由──> IAM / SYS / Resource
+web ──统一 HTTP / WS──> Gateway ──动态路由──> IAM / SYS / Resource
                                   │                    │   │       │
           Consul / etcd / Nacos ──实例 + API 路由注册──────┘   └─ PostgreSQL
                                   │
@@ -49,7 +49,7 @@ SYS / Resource ──PublishToUsers gRPC──> Realtime
 #### HTTP / WebSocket 请求
 
 ```text
-web-react
+web
   -> Gateway: HTTP 或 /realtime/websocket
   -> Gateway -> IAM: 校验 Access Token（HTTP 请求统一前置鉴权）
   -> Gateway -> IAM / SYS / Resource: 反向代理到动态路由实例
@@ -84,13 +84,13 @@ microservice-kit/
 ├── native/      # 原生 Go 微服务实现，业务与 HTTP 契约基线
 ├── kratos/      # Kratos 框架实现（展示方式）
 ├── gozero/      # go-zero 框架实现（展示方式）
-├── web-react/   # React + TypeScript 管理端
+├── web/   # React + TypeScript 管理端
 ├── system-capability-map/ # 交互式能力地图、规格与预览
 ├── AGENTS.md    # 开发约定
 └── README.md
 ```
 
-详细的 native 启动、配置、认证、迁移和部署说明见 [native/README.md](native/README.md)。go-zero 的实现说明见 [gozero/README.md](gozero/README.md)，前端说明见 [web-react/README.md](web-react/README.md)。
+详细的 native 启动、配置、认证、迁移和部署说明见 [native/README.md](native/README.md)。go-zero 的实现说明见 [gozero/README.md](gozero/README.md)，前端说明见 [web/README.md](web/README.md)。
 
 ## 快速启动 native
 
@@ -128,14 +128,14 @@ docker compose up --build
 (cd native && make ci)
 (cd kratos && make proto-all && make ent && make wire && make test && make build-all)
 (cd gozero && make verify && make build-all)
-(cd web-react && pnpm install && pnpm build)
+(cd web && pnpm install && pnpm build)
 ```
 
 ## 契约原则
 
 - `native` 定义接口路径、参数、响应、错误语义和业务规则。
 - `kratos` / `gozero` 可以改变工程分层，但不得改变对外业务语义。
-- `web-react` 只依赖一套 HTTP 契约，不为不同后端写兼容分支。
+- `web` 只依赖一套 HTTP 契约，不为不同后端写兼容分支。
 - 生成代码用对应框架命令重新生成，不手工修改生成结果。
 - 新工程默认不兼容旧配置、旧接口或旧数据；只有明确要求时才添加兼容逻辑。
 

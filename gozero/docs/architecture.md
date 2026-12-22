@@ -17,7 +17,7 @@
 ## 请求路径
 
 ```text
-web-react
+web
   -> Gateway
        -> IAM RPC ValidateAccessToken
        -> IAM API -> IAM RPC -> PostgreSQL / Redis

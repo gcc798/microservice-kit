@@ -9,7 +9,7 @@
 - `native/`：不依赖完整微服务框架的原生 Go 渐进式微服务实现，是主要演进方向、业务语义和接口行为基线。
 - `kratos/`：基于 Kratos 开源微服务框架的跟进实现，开发进度可能阶段性落后于 `native/`。
 - `gozero/`：基于 go-zero 开源微服务框架的跟进实现，开发进度可能阶段性落后于 `native/`。
-- `web-react/`：唯一的前端工程，应尽量无缝对接三套后端实现。
+- `web/`：唯一的前端工程，应尽量无缝对接三套后端实现。
 
 “渐进式”是指先把需求归入现有领域服务，只有出现清晰、独立的数据所有权和部署需求时才新增服务；它不表示同时维护单体和微服务两种运行形态。`native` 当前只保留真实微服务拓扑。做需求或修 bug 时，先理解 `native` 的业务语义，再把同等行为落到目标框架实现中。Kratos 和 go-zero 允许阶段性滞后，但不得以滞后实现反向定义或限制 `native` 的业务语义。
 
@@ -17,9 +17,9 @@
 
 1. `native/` 是业务基线。接口路径、请求参数、响应结构、错误语义和业务规则优先参考它。
 2. `kratos/` 和 `gozero/` 是框架化实现，不应发明不同的业务语义。
-3. `web-react/` 是同一套前端，通过 HTTP 契约与后端交互；不应为了不同后端实现让前端做兼容分支。
+3. `web/` 是同一套前端，通过 HTTP 契约与后端交互；不应为了不同后端实现让前端做兼容分支。
 4. 三套后端可以有不同工程分层和框架代码生成方式，但对外业务能力应保持一致。
-5. 只要 `web-react` 能和 `native` 正常交互，`kratos` 和 `gozero` 也必须提供兼容的 HTTP 契约。
+5. 只要 `web` 能和 `native` 正常交互，`kratos` 和 `gozero` 也必须提供兼容的 HTTP 契约。
 6. 修改生成文件时优先使用对应框架命令重新生成，不要只做字符串硬改。
 7. 本仓库是全新的试验工程，任何改动默认不考虑旧代码、旧配置、旧接口或旧数据的向后兼容；只有开发者明确提出兼容要求时，才实现兼容逻辑。
 8. `native/` 只保留微服务部署形态。`application/` 下一级目录必须对应真实进程；每个领域服务在自己的 `internal/` 中拥有业务代码和数据模型，根 `internal/` 只放跨进程通用技术设施。不得重新引入共享 API 应用或单体装配入口。
@@ -34,7 +34,7 @@ microservice-kit/
 ├── native/      # 原生 Go 渐进式微服务实现，业务与 HTTP 契约基线
 ├── kratos/      # Kratos 微服务框架版本
 ├── gozero/      # go-zero 微服务框架版本
-├── web-react/   # React 前端
+├── web/   # React 前端
 ├── README.md
 ├── AGENTS.md
 └── CLAUDE.md
@@ -136,33 +136,33 @@ make build-all
 
 ## 前端工程
 
-### web-react
+### web
 
-`web-react/` 是唯一的前端工程。它只应依赖统一 HTTP 契约，不应因为后端实现不同而写兼容逻辑或分支判断。
+`web/` 是唯一的前端工程。它只应依赖统一 HTTP 契约，不应因为后端实现不同而写兼容逻辑或分支判断。
 
 前端契约原则：
 
 - 前端只面向一套接口语义。
 - `native` 是前端契约基线。
-- 如果 `web-react` 可以和 `native` 正常交互，`kratos` 和 `gozero` 也应该无缝可用。
+- 如果 `web` 可以和 `native` 正常交互，`kratos` 和 `gozero` 也应该无缝可用。
 - 发现某个框架后端无法被同一套前端调用时，优先修后端契约，而不是改前端兼容。
 
 常用命令：
 
 ```bash
-cd web-react
+cd web
 pnpm install
 pnpm dev
 pnpm build
 ```
 
-默认开发服务端口参考 `web-react/README.md`。
+默认开发服务端口参考 `web/README.md`。
 
 ## 开发建议
 
 - 做业务改动前，先确定 IAM、SYS 或 Resource 的所有权，再在对应的 `application/<service>/internal/` 中修改 controller/domain/model/request/response。组织与菜单归 IAM，字典、配置和日志归 SYS。
 - 若目标是 `kratos` 或 `gozero`，实现时保持与 `native` 的 HTTP 契约和接口语义一致。
-- 若改动会影响前端接口，优先确认是否破坏了 `native` 契约；不要让 `web-react` 为不同后端实现做特殊兼容。
+- 若改动会影响前端接口，优先确认是否破坏了 `native` 契约；不要让 `web` 为不同后端实现做特殊兼容。
 - 每个 Go 子工程单独运行测试：`native`、`kratos`、`gozero` 各自都有自己的 `go.mod`。
 - 不要把 `native`、`kratos`、`gozero` 当成互相引用的包；它们是同一业务的不同实现。
 - 新需求默认归入 IAM、SYS、Resource 或 Realtime；只有确认独立数据所有权和部署需求后，才新增 `application/<service>`。
@@ -176,4 +176,4 @@ pnpm build
 - 想知道业务原始行为：看 `native/`。
 - 想改 Kratos 微服务版本：看 `kratos/api` 和 `kratos/application`。
 - 想改 go-zero 微服务版本：看 `gozero/application`。
-- 想看前端当前对接方式：看 `web-react/src`。
+- 想看前端当前对接方式：看 `web/src`。
