@@ -20,7 +20,7 @@ services:
       MS_K_SERVICE_ID: ""
     depends_on:
       iam: { condition: service_healthy }
-      sys: { condition: service_healthy }
+      system: { condition: service_healthy }
       resource: { condition: service_healthy }
       realtime: { condition: service_healthy }
     healthcheck:
@@ -53,11 +53,11 @@ services:
       retries: 20
     restart: unless-stopped
 
-  sys:
+  system:
     build:
       context: .
       dockerfile: Dockerfile
-      args: { TARGET: sys }
+      args: { TARGET: system }
     environment:
       <<: [*database-environment, *registry-environment]
       MS_K_SERVER_PORT: 9011

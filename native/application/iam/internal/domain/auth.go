@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/gcc798/microservice-kit/application/iam/internal/domain/model"
-	sysv1 "github.com/gcc798/microservice-kit/internal/api/sys/v1"
+	systemv1 "github.com/gcc798/microservice-kit/internal/api/system/v1"
 	logging "github.com/gcc798/microservice-kit/internal/logger"
 	"github.com/gcc798/microservice-kit/internal/platform/captcha"
 	"github.com/gcc798/microservice-kit/internal/platform/thirdparty/wechat"
@@ -48,7 +48,7 @@ type authService struct {
 	tokens         TokenManager
 	captcha        CaptchaService
 	wechat         WeChatSessionProvider
-	logs           sysv1.API
+	logs           systemv1.API
 	authenticators map[string]loginAuthenticator
 }
 
@@ -64,7 +64,7 @@ func NewAuthService(
 	tokens TokenManager,
 	captchaService CaptchaService,
 	wechatProvider WeChatSessionProvider,
-	logs sysv1.API,
+	logs systemv1.API,
 ) AuthService {
 	s := &authService{
 		db:      db,
@@ -337,7 +337,7 @@ func (s *authService) recordLogin(ctx context.Context, req *LoginRequest, userna
 		return
 	}
 	browser, osName := parseUserAgent(req.UserAgent)
-	entry := &sysv1.RecordLoginRequest{
+	entry := &systemv1.RecordLoginRequest{
 		Id: idgen.MustNextID(), UserName: username, IpAddress: req.LoginIP,
 		Browser: browser, Os: osName, Status: status, Message: message,
 		LoginTimeUnixMilli: time.Now().UnixMilli(), ClientId: clientID,

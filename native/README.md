@@ -4,7 +4,7 @@
 
 ## 本地启动
 
-依赖 Go 1.26.5 和 PostgreSQL 16，IAM、SYS、Resource 和 Realtime 还需要 Redis 7。先从 Git 托管的模板创建本地配置，再选择运行环境：
+依赖 Go 1.26.5 和 PostgreSQL 16，IAM、System、Resource 和 Realtime 还需要 Redis 7。先从 Git 托管的模板创建本地配置，再选择运行环境：
 
 ```bash
 cd native
@@ -18,15 +18,15 @@ export MS_K_APP_ENV=dev
 go run ./application/iam
 ```
 
-网关负责统一 HTTP/WS 接入，IAM/SYS/Resource/Realtime 各自提供 HTTP 与 gRPC；领域定时任务和常驻后台协程由所属服务管理。
+网关负责统一 HTTP/WS 接入，IAM/System/Resource/Realtime 各自提供 HTTP 与 gRPC；领域定时任务和常驻后台协程由所属服务管理。
 
-生产环境使用 `gateway + iam + sys + resource + realtime` 五类进程拓扑，所有领域服务均可水平扩容。
+生产环境使用 `gateway + iam + system + resource + realtime` 五类进程拓扑，所有领域服务均可水平扩容。
 
-本地启动微服务时先启动 PostgreSQL、Redis、RustFS 与 Consul，然后分别运行以下进程。默认 HTTP 端口为 gateway `9009`、iam `9010`、sys `9011`、resource `9012`、realtime `9013`，gRPC 端口依次为 `9110`、`9111`、`9112`、`9113`。
+本地启动微服务时先启动 PostgreSQL、Redis、RustFS 与 Consul，然后分别运行以下进程。默认 HTTP 端口为 gateway `9009`、iam `9010`、system `9011`、resource `9012`、realtime `9013`，gRPC 端口依次为 `9110`、`9111`、`9112`、`9113`。
 
 ```bash
 go run ./application/iam
-go run ./application/sys
+go run ./application/system
 go run ./application/resource
 go run ./application/realtime
 go run ./application/gateway
@@ -34,7 +34,7 @@ go run ./application/gateway
 
 服务间契约在 `api/<domain>/v1/*.proto`；修改后运行 `make proto`，`make verify` 会检查生成文件是否最新。默认注册中心为 Consul `http://127.0.0.1:8500`。注册中心支持 `consul`、`etcd` 和 `nacos`：etcd 使用 `MS_K_REGISTRY_PREFIX` 作为注册 key 前缀；Nacos 地址形如 `http://127.0.0.1:8848/nacos`。配置细节见 [`docs/configuration.md`](docs/configuration.md)，Proto 约定见 [`docs/protobuf.md`](docs/protobuf.md)。
 
-IAM、SYS、Resource、Realtime 会把实际注册的业务 HTTP method/path 随实例写入注册中心。Gateway 启动时加载路由并每 5 秒刷新；RESTful 参数路由按 Echo 的 `:param`/`*` 语义匹配，新增或删除接口无需再修改 Gateway。`/health/*` 与 `/metrics` 不作为前端路由发布；Prometheus 应通过 Consul、Kubernetes 等服务发现直接抓取每个实例的 `/metrics`。
+IAM、System、Resource、Realtime 会把实际注册的业务 HTTP method/path 随实例写入注册中心。Gateway 启动时加载路由并每 5 秒刷新；RESTful 参数路由按 Echo 的 `:param`/`*` 语义匹配，新增或删除接口无需再修改 Gateway。`/health/*` 与 `/metrics` 不作为前端路由发布；Prometheus 应通过 Consul、Kubernetes 等服务发现直接抓取每个实例的 `/metrics`。
 
 `MS_K_APP_ENV` 必须显式设置为 `dev` 或 `prod`，用于在具体服务目录中选择 `conf.dev.yaml` 或 `conf.prod.yaml`。程序不会读取 `*.example.yaml`。除服务实例标识和通告地址外，配置没有代码默认值；每个服务使用的键必须在 YAML 或对应的 `MS_K_*` 环境变量中显式出现，环境变量优先于 YAML。
 
@@ -42,7 +42,7 @@ IAM、SYS、Resource、Realtime 会把实际注册的业务 HTTP method/path 随
 
 Git 只管理每个服务的 `conf.example.yaml` 和 `zaplogger.example.yaml`。`make init-config` 会在文件不存在时把模板分别复制为 `*.dev.yaml` 和 `*.prod.yaml`，不会覆盖已有配置；这些实际运行配置已被 Git 忽略。模板只声明该进程实际使用的配置段，例如 Gateway 只配置接入与注册中心，Resource 配置数据库、Redis 和对象存储。创建后应按环境修改地址和凭据；生产敏感值也可以通过对应的 `MS_K_*` 环境变量注入。
 
-Gateway、IAM、SYS、Resource、Realtime 的 `service.id` 是注册中心中的实例唯一标识；留空时程序按“服务名 + 主机名”自动生成，只有需要固定实例 ID 时才填写。`service.advertiseHost` 是写入注册中心、供其他进程访问该实例的地址；留空或省略时程序自动选择启用的非回环 IPv4 地址，也可通过 `MS_K_SERVICE_ADVERTISE_HOST` 显式覆盖。它不是监听地址，HTTP/gRPC 仍由 `server.port` 和 `grpc.port` 监听。
+Gateway、IAM、System、Resource、Realtime 的 `service.id` 是注册中心中的实例唯一标识；留空时程序按“服务名 + 主机名”自动生成，只有需要固定实例 ID 时才填写。`service.advertiseHost` 是写入注册中心、供其他进程访问该实例的地址；留空或省略时程序自动选择启用的非回环 IPv4 地址，也可通过 `MS_K_SERVICE_ADVERTISE_HOST` 显式覆盖。它不是监听地址，HTTP/gRPC 仍由 `server.port` 和 `grpc.port` 监听。
 
 生产环境默认关闭 CORS，前后端通过 Nginx 同源代理；开发环境可在 `conf.dev.yaml` 中开启。
 
@@ -50,7 +50,7 @@ Gateway、IAM、SYS、Resource、Realtime 的 `service.id` 是注册中心中的
 
 ## 数据库迁移与初始管理员
 
-IAM、SYS、Resource 启动时分别执行自己嵌入二进制的 Goose 迁移，SQL 位于 `application/<service>/internal/migrations/sql/`，版本表分别为 `goose_iam_version`、`goose_sys_version`、`goose_resource_version`。数据库结构不使用 GORM AutoMigrate。
+IAM、System、Resource 启动时分别执行自己嵌入二进制的 Goose 迁移，SQL 位于 `application/<service>/internal/migrations/sql/`，版本表分别为 `goose_iam_version`、`goose_system_version`、`goose_resource_version`。数据库结构不使用 GORM AutoMigrate。
 
 IAM 迁移会创建逻辑客户端 `web-admin`、内置角色、后台基础菜单及其 API 权限映射。普通用户角色默认有业务页面只读权限，用户数据限制为本人；超级管理员通过角色标识读取全部菜单和 API 权限。
 
@@ -88,7 +88,7 @@ make verify # 单元测试、go vet、竞态检查、Proto 和 Swagger 一致性
 make ci     # verify + Docker build
 ```
 
-`make build` 构建 gateway、iam、sys、resource 和 realtime 五个进程。
+`make build` 构建 gateway、iam、system、resource 和 realtime 五个进程。
 
 配置 `MS_K_TEST_POSTGRES_DSN` 指向独立的空测试库后，`make verify` 还会执行真实迁移、角色授权、用户数据范围、会话撤销和附件回收测试。迁移会持久化表结构和初始化数据，禁止指向业务库。
 
@@ -102,11 +102,11 @@ export MS_K_JWT_SECRET='replace-with-at-least-32-random-characters'
 docker compose up -d --build
 ```
 
-所有进程使用根目录唯一的 `Dockerfile`，通过 `TARGET=gateway|iam|sys|resource|realtime` 选择构建入口。
+所有进程使用根目录唯一的 `Dockerfile`，通过 `TARGET=gateway|iam|system|resource|realtime` 选择构建入口。
 
-Compose 默认启动 Consul、gateway、iam、sys、resource、realtime、PostgreSQL、Redis 和 RustFS，即完整微服务形态。Consul UI/API 映射到宿主机 `8501`，所有前端 HTTP/WS 请求统一进入 gateway 的 `9009`。
+Compose 默认启动 Consul、gateway、iam、system、resource、realtime、PostgreSQL、Redis 和 RustFS，即完整微服务形态。Consul UI/API 映射到宿主机 `8501`，所有前端 HTTP/WS 请求统一进入 gateway 的 `9009`。
 
-启动固定的本地扩容拓扑（Gateway 1、IAM 3、SYS 5、Resource 1、Realtime 2）：
+启动固定的本地扩容拓扑（Gateway 1、IAM 3、System 5、Resource 1、Realtime 2）：
 
 ```bash
 export MS_K_JWT_SECRET='replace-with-at-least-32-random-characters'
@@ -129,7 +129,7 @@ Kubernetes 清单位于 `k8s/`，包含上述五类服务进程、持久化单�
 
 ```text
 application/gateway    HTTP/WS 反向代理、鉴权和服务发现入口
-application/{iam,sys,resource,realtime}  独立领域服务入口及各自 internal 业务代码
+application/{iam,system,resource,realtime}  独立领域服务入口及各自 internal 业务代码
 application/<service>/internal/bootstrap  服务私有组合根和生命周期装配
 application/<service>/internal/config     服务私有完整配置
 cmd/usermgr            一次性管理工具

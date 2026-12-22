@@ -3,7 +3,7 @@ package router
 import (
 	resource "github.com/gcc798/microservice-kit/application/resource/internal/domain"
 	iamv1 "github.com/gcc798/microservice-kit/internal/api/iam/v1"
-	sysv1 "github.com/gcc798/microservice-kit/internal/api/sys/v1"
+	systemv1 "github.com/gcc798/microservice-kit/internal/api/system/v1"
 	middleware "github.com/gcc798/microservice-kit/internal/httpmiddleware"
 	"github.com/gcc798/microservice-kit/internal/httpx"
 	logging "github.com/gcc798/microservice-kit/internal/logger"
@@ -21,10 +21,10 @@ type RouterContext struct {
 	TokenHeader       string
 	PermissionService middleware.PermissionChecker
 	AuthMiddleware    echo.MiddlewareFunc
-	SystemAPI         sysv1.API
+	SystemAPI         systemv1.API
 }
 
-func Setup(r *httpx.Router, deps RouterContext, security iamv1.API, systemAPI sysv1.API) error {
+func Setup(r *httpx.Router, deps RouterContext, security iamv1.API, systemAPI systemv1.API) error {
 	deps.PermissionService = security
 	deps.AuthMiddleware = middleware.Auth(security, middleware.AuthOptions{TokenHeader: deps.TokenHeader})
 	deps.SystemAPI = systemAPI

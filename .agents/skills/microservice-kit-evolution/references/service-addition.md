@@ -4,7 +4,7 @@
 
 - 只有出现独立数据所有权和独立部署需求才新增 `native/application/<service>`。
 - 明确服务负责的数据、HTTP/gRPC 能力、外部依赖、实例数量和故障边界。
-- 检查依赖图，禁止新增循环依赖；能归入现有 IAM、SYS、Resource 或 Realtime 时不新增服务。
+- 检查依赖图，禁止新增循环依赖；能归入现有 IAM、System、Resource 或 Realtime 时不新增服务。
 
 ## 最小结构
 

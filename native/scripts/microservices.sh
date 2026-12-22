@@ -12,7 +12,7 @@ case "${1:-}" in
 		docker compose up -d --no-build --wait --wait-timeout 300 \
 			--scale gateway=1 \
 			--scale iam=3 \
-			--scale sys=5 \
+			--scale system=5 \
 			--scale resource=1 \
 			--scale realtime=2
 		docker compose ps

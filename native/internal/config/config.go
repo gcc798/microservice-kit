@@ -21,7 +21,7 @@ type Service string
 const (
 	ServiceGateway  Service = "gateway"
 	ServiceIAM      Service = "iam"
-	ServiceSystem   Service = "sys"
+	ServiceSystem   Service = "system"
 	ServiceResource Service = "resource"
 	ServiceRealtime Service = "realtime"
 )

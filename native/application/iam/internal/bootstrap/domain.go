@@ -4,7 +4,7 @@ import (
 	serviceconfig "github.com/gcc798/microservice-kit/application/iam/internal/config"
 	iam "github.com/gcc798/microservice-kit/application/iam/internal/domain"
 	iamv1 "github.com/gcc798/microservice-kit/internal/api/iam/v1"
-	sysv1 "github.com/gcc798/microservice-kit/internal/api/sys/v1"
+	systemv1 "github.com/gcc798/microservice-kit/internal/api/system/v1"
 	"github.com/gcc798/microservice-kit/internal/logger"
 	"github.com/gcc798/microservice-kit/internal/modules"
 	sharedtransport "github.com/gcc798/microservice-kit/internal/transport"
@@ -35,7 +35,7 @@ func newDomain(cfg *serviceconfig.Config, iamInfra *iamResources, pool *sharedtr
 	auth := iam.NewAuthService(
 		iamInfra.DB, iamInfra.Redis, log,
 		iam.NewClientService(iamInfra.DB, iamInfra.Redis, log), tokens,
-		captchaService, wechat, sysv1.NewRemote(pool),
+		captchaService, wechat, systemv1.NewRemote(pool),
 	)
 	return domainDeps{
 		security: security, grpcServer: iam.NewGRPCServer(security), auth: auth,

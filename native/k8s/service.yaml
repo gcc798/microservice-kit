@@ -20,9 +20,9 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: microservice-kit-sys
+  name: microservice-kit-system
 spec:
-  selector: { app: microservice-kit-sys }
+  selector: { app: microservice-kit-system }
   ports:
     - { name: http, port: 9011, targetPort: http }
     - { name: grpc, port: 9111, targetPort: grpc }

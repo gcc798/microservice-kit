@@ -51,11 +51,11 @@ curl -fsS http://localhost:9009/health/live
 
 1. 准备 Go 1.26.5、Node.js、pnpm，以及 PostgreSQL 16、Redis 7、RustFS 和 Consul。在 PostgreSQL 中创建 `microservice_kit` 数据库。
 2. 在 `native/` 下执行 `make init-config`，按[配置说明](native/docs/configuration.md)修改各服务的 `conf.dev.yaml`，替换 IAM 的 JWT 密钥。已有配置不会被覆盖。
-3. 在 `native/` 下分别打开终端，每个终端运行一行。IAM、SYS 和 Resource 启动时自动执行数据库迁移。
+3. 在 `native/` 下分别打开终端，每个终端运行一行。IAM、System 和 Resource 启动时自动执行数据库迁移。
 
 ```bash
 MS_K_APP_ENV=dev go run ./application/iam
-MS_K_APP_ENV=dev go run ./application/sys
+MS_K_APP_ENV=dev go run ./application/system
 MS_K_APP_ENV=dev go run ./application/resource
 MS_K_APP_ENV=dev go run ./application/realtime
 MS_K_APP_ENV=dev go run ./application/gateway
@@ -88,9 +88,9 @@ pnpm dev
 | --- | --- | --- |
 | [Gateway](native/application/gateway) | 发现服务、校验凭证，按路由和实例标签转发请求 | [请求转发](native/application/gateway/internal/proxy/proxy.go) |
 | [IAM](native/application/iam) | 登录与会话、组织、用户、角色、菜单和 API 授权 | [用户数据范围](native/application/iam/internal/domain/user_scope.go) |
-| [SYS](native/application/sys) | 字典、运行配置、登录日志和操作日志 | [后台任务](native/application/sys/internal/workers) |
+| [System](native/application/system) | 管理数据字典和系统配置，记录登录和操作日志 | [系统配置](native/application/system/internal/domain/config.go) |
 | [Resource](native/application/resource) | 管理附件元数据和 S3 兼容存储中的文件 | [附件生命周期](native/application/resource/internal/domain/attachment.go) |
-| [Realtime](native/application/realtime) | 维护 WebSocket 连接，通过 Redis 在多实例间转发提醒 | [推送契约](native/api/realtime/v1/realtime.proto) |
+| [Realtime](native/application/realtime) | 通过 WebSocket 向在线用户实时推送消息，支持多实例转发 | [实时推送](native/application/realtime/internal/relay/relay.go) |
 
 **什么时候拆服务？** 先看哪些数据需要在同一笔事务里修改。比如改菜单时要同步更新角色的 API 权限，所以菜单和角色都归 IAM。只有业务有独立的数据边界和部署需求时，才新增服务。详见[架构设计](native/docs/architecture.md)。
 

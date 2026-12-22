@@ -18,7 +18,7 @@ import (
 	iamv1 "github.com/gcc798/microservice-kit/internal/api/iam/v1"
 	realtimev1 "github.com/gcc798/microservice-kit/internal/api/realtime/v1"
 	resourcev1 "github.com/gcc798/microservice-kit/internal/api/resource/v1"
-	sysv1 "github.com/gcc798/microservice-kit/internal/api/sys/v1"
+	systemv1 "github.com/gcc798/microservice-kit/internal/api/system/v1"
 	_ "github.com/gcc798/microservice-kit/internal/openapi"
 	"github.com/gcc798/microservice-kit/internal/registry"
 	httpSwagger "github.com/swaggo/http-swagger/v2"
@@ -49,7 +49,7 @@ type routeTarget struct {
 	instances []registry.ServiceInstance
 }
 
-var routedServices = []string{iamv1.ServiceName, sysv1.ServiceName, resourcev1.ServiceName, realtimev1.ServiceName}
+var routedServices = []string{iamv1.ServiceName, systemv1.ServiceName, resourcev1.ServiceName, realtimev1.ServiceName}
 
 func (g *gateway) ServeHTTP(writer http.ResponseWriter, request *http.Request) {
 	if request.URL.Path == "/health" || strings.HasPrefix(request.URL.Path, "/health/") {

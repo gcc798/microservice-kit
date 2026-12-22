@@ -22,7 +22,7 @@
 | `registry.group` | `MS_K_REGISTRY_GROUP` | Nacos 服务分组。 |
 | `registry.username` / `registry.password` | `MS_K_REGISTRY_USERNAME` / `MS_K_REGISTRY_PASSWORD` | Nacos 认证信息。 |
 | `server.port` | `MS_K_SERVER_PORT` | HTTP 监听端口，范围 1-65535。 |
-| `grpc.port` | `MS_K_GRPC_PORT` | IAM、SYS、Resource、Realtime 的 gRPC 监听端口。 |
+| `grpc.port` | `MS_K_GRPC_PORT` | IAM、System、Resource、Realtime 的 gRPC 监听端口。 |
 | `service.id` | `MS_K_SERVICE_ID` | 注册中心实例 ID；留空时按服务名和主机名生成。 |
 | `service.advertiseHost` | `MS_K_SERVICE_ADVERTISE_HOST` | 可选；写入注册中心、供其他实例访问的地址。未配置时自动选择启用的非回环 IPv4；它不是监听地址。 |
 | `database.dsn` | `MS_K_DATABASE_DSN` | PostgreSQL 连接串。 |
@@ -46,11 +46,11 @@ Gateway 是唯一对外 HTTP/WS 入口，不连接数据库，不拥有业务数
 | `server.tlsKeyFile` | `MS_K_SERVER_TLS_KEY_FILE` | TLS 私钥路径。 |
 | `gateway.rateLimitPerMinute` | `MS_K_GATEWAY_RATE_LIMIT_PER_MINUTE` | 单来源 IP 每分钟请求上限，`0` 表示不限制。 |
 
-Gateway 使用 `registry` 发现 IAM、SYS、Resource、Realtime，并根据服务实例发布的 HTTP 路由动态构建代理路由表。
+Gateway 使用 `registry` 发现 IAM、System、Resource、Realtime，并根据服务实例发布的 HTTP 路由动态构建代理路由表。
 
 ## IAM
 
-IAM 拥有用户、角色、API 权限、登录会话和 JWT 能力，使用 PostgreSQL 与 Redis。
+IAM 管理用户、组织、角色、菜单、API 权限、登录会话和 JWT，使用 PostgreSQL 与 Redis。
 
 | YAML 键 | 环境变量 | 说明 |
 | --- | --- | --- |
@@ -60,9 +60,9 @@ IAM 拥有用户、角色、API 权限、登录会话和 JWT 能力，使用 Pos
 
 其余 `server`、`grpc`、`registry`、`service`、`database`、`redis`、`auth.tokenHeader`、`cors` 使用共享配置段。
 
-## SYS
+## System
 
-SYS 拥有组织、菜单、字典、系统配置、登录日志和操作日志。它的私有 Worker 负责定期清理过期系统日志。
+System 管理数据字典、系统配置、登录日志和操作日志。服务内的后台任务定期清理过期日志。
 
 | YAML 键 | 环境变量 | 说明 |
 | --- | --- | --- |
@@ -137,4 +137,4 @@ export MS_K_JWT_SECRET='replace-with-at-least-32-random-characters'
 ./scripts/microservices.sh start
 ```
 
-该脚本构建并启动 Gateway 1 个、IAM 3 个、SYS 5 个、Resource 1 个、Realtime 2 个实例。停止但保留数据使用 `./scripts/microservices.sh stop`；删除容器和数据卷使用 `./scripts/microservices.sh destroy`。
+该脚本构建并启动 Gateway 1 个、IAM 3 个、System 5 个、Resource 1 个、Realtime 2 个实例。停止但保留数据使用 `./scripts/microservices.sh stop`；删除容器和数据卷使用 `./scripts/microservices.sh destroy`。

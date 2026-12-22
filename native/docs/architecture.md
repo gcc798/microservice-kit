@@ -10,7 +10,7 @@
 | --- | --- | --- | --- |
 | Gateway | HTTP/WS 唯一入口、鉴权前置、动态路由、反向代理 | 无业务数据 | 可以 |
 | IAM | 用户、角色、API 权限、组织、菜单、Token、Session | IAM 表和 Redis 会话 | 可以 |
-| SYS | 字典、配置、登录日志、操作日志 | SYS 表 | 可以 |
+| System | 字典、配置、登录日志、操作日志 | System 表 | 可以 |
 | Resource | 附件元数据和对象存储 | Resource 表和对象存储 | 可以 |
 | Realtime | WebSocket 连接、心跳、实时消息广播 | 连接状态，不拥有领域表 | 可以 |
 
@@ -22,11 +22,11 @@ Consul、etcd、Nacos 是可选注册中心实现；PostgreSQL、Redis、RustFS/
 
 ### 必须使用的部分
 
-- **限界上下文**：IAM、SYS、Resource、Realtime 是独立上下文和部署边界。
+- **限界上下文**：IAM、System、Resource、Realtime 是独立上下文和部署边界。
 - **聚合和不变量**：同一事务内需要保持一致的业务规则由所属 domain service 和 model 负责，例如角色授权来源、用户会话轮换、附件状态变更。
 - **领域服务**：跨多个模型或依赖外部能力的业务流程放在 `application/<service>/internal/domain`。
 - **端口/适配**：跨进程调用通过 Proto、`contracts.go` 的最小 API 和 Remote 适配；对象存储、Redis、注册中心通过基础设施接口或启动装配注入。
-- **领域事件式通知**：SYS、Resource 通过 Realtime gRPC 发布尽力而为的实时消息；不能丢失的事实必须先由所属领域持久化。
+- **领域事件式通知**：System、Resource 通过 Realtime gRPC 发布尽力而为的实时消息；不能丢失的事实必须先由所属领域持久化。
 
 ### 不强制使用的部分
 
@@ -85,7 +85,7 @@ internal/
   utils                            分页、密码、时间、IP、错误等稳定工具
 ```
 
-根 `internal` 不放 IAM、SYS、Resource 的业务实现，不创建共享 API 应用，也不重新引入 `internal/infra`、`internal/container` 或 Scheduler 聚合装配层。
+根 `internal` 不放 IAM、System、Resource 的业务实现，不创建共享 API 应用，也不重新引入 `internal/infra`、`internal/container` 或 Scheduler 聚合装配层。
 
 ## 5. 请求和调用路径
 
@@ -95,7 +95,7 @@ internal/
 web
   -> Gateway
        -> IAM：校验 Access Token
-       -> IAM / SYS / Resource：按注册元数据动态代理
+       -> IAM / System / Resource：按注册元数据动态代理
        -> Realtime：代理 WebSocket 握手
             -> IAM gRPC：再次校验 Token
             -> Realtime 本地 Hub：持有连接和心跳
@@ -106,7 +106,7 @@ Gateway 启动时和运行期间从注册中心读取服务实例及 HTTP 路由
 ### 实时消息
 
 ```text
-SYS / Resource
+System / Resource
   -> Realtime gRPC PublishToUsers
   -> Redis Pub/Sub
   -> 每个 Realtime 实例
@@ -118,13 +118,13 @@ SYS / Resource
 ### 身份与用户数据范围
 
 - IAM 每次校验访问或刷新凭证时核对 Redis 会话、账号状态和数据库会话版本。停用账号或修改密码会在同一条更新中递增版本，重新启用账号不会恢复旧会话。删除账号后不再接受其凭证。已有 WebSocket 连接在握手时认证。
-- 禁止并发登录时，同一用户和客户端的登录原子替换旧会话。刷新必须匹配原客户端，成功轮换后旧凭证不可再次使用。Gateway、SYS 和 Resource 不在进程内缓存认证结果。
+- 禁止并发登录时，同一用户和客户端的登录原子替换旧会话。刷新必须匹配原客户端，成功轮换后旧凭证不可再次使用。Gateway、System 和 Resource 不在进程内缓存认证结果。
 - API 权限控制操作入口。用户列表、详情、编辑、删除、密码重置和用户授权另外限制可操作的用户。启用角色取并集，支持全部、本组织、本组织及下级、仅本人。本人始终可见，未分配组织不能查看其他未分组用户。新角色默认仅本人，暂不接受自定义范围。新建和调动用户还需校验目标组织，批量删除中任一用户不可见会回滚整批操作。
 - 菜单与角色映射改变时，在事务内根据角色的全部菜单重新计算派生授权，保留独立的手工授权。低频授权写入使用 PostgreSQL 表锁串行化，普通权限读取不受影响。
 
 ## 6. 数据和迁移边界
 
-- IAM、SYS、Resource 各自拥有迁移目录和 Goose 版本表：`goose_iam_version`、`goose_sys_version`、`goose_resource_version`。
+- IAM、System、Resource 各自拥有迁移目录和 Goose 版本表：`goose_iam_version`、`goose_system_version`、`goose_resource_version`。
 - PostgreSQL 可以是同一实例，但表结构、迁移执行和业务模型按服务隔离。
 - Realtime 不创建数据库迁移目录；连接状态只存在于进程内 Hub，跨实例消息通过 Redis Pub/Sub。
 - Redis 既承载 IAM Session，也承载运行时配置缓存、分布式锁和 Realtime 广播；使用不同键空间，不共享领域模型。
@@ -134,7 +134,7 @@ SYS / Resource
 
 后台任务属于数据所有者，不单独创建 Scheduler 进程：
 
-- SYS 的 `logCleanup` 清理 SYS 日志。
+- System 的 `logCleanup` 清理 System 日志。
 - Resource 的 `expiredAttachmentCleanup` 按主键分批回收过期及待删除附件。上传设置临时期限，绑定时替换为业务期限或清空。清理时再次核对过期条件，先标记待删除，再在事务外删除对象。对象删除失败后保留待删除状态，下一轮重试。
 - 每个 Worker 使用所属服务 Context，通过 Redis 锁抢占执行窗口，多个副本可以同时运行而不会重复执行同一时间窗口。
 
@@ -143,14 +143,14 @@ SYS / Resource
 ## 8. 横向扩展原则
 
 - Gateway 可以多副本部署；前端只访问 Gateway。
-- IAM、SYS、Resource 使用无状态 HTTP/gRPC 进程，状态放在各自数据库和共享 Redis 中。
+- IAM、System、Resource 使用无状态 HTTP/gRPC 进程，状态放在各自数据库和共享 Redis 中。
 - Realtime 不要求粘性会话；任意实例都可以接受 WebSocket 握手，消息通过 Redis 广播到全部实例。
 - 服务发现实例必须注册真实可达的 HTTP/gRPC 地址，不能注册容器内部不可达的 `127.0.0.1`。
 - Consul 中的实例健康状态决定 Gateway 和 Client Pool 是否选择该实例。
 
 ## 9. 变更规则
 
-新增能力优先归入 IAM、SYS、Resource 或 Realtime。只有同时满足以下条件才新增进程：
+新增能力优先归入 IAM、System、Resource 或 Realtime。只有同时满足以下条件才新增进程：
 
 1. 存在清晰、独立的数据所有权；
 2. 存在独立部署、扩容或故障隔离需求；

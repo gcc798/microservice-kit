@@ -25,7 +25,7 @@ type Source interface {
 type gormSource struct{ db *gorm.DB }
 
 // configRow 是共享运行时配置所需的最小持久化投影。
-// 完整领域模型由 SYS 服务维护，共享基础设施不依赖该模型。
+// 完整领域模型由 System 服务维护，共享基础设施不依赖该模型。
 type configRow struct {
 	Data []byte `gorm:"column:data"` // 配置 JSON 数据。
 }

@@ -12,7 +12,7 @@ import (
 	"sync"
 	"time"
 
-	sysv1 "github.com/gcc798/microservice-kit/internal/api/sys/v1"
+	systemv1 "github.com/gcc798/microservice-kit/internal/api/system/v1"
 	logging "github.com/gcc798/microservice-kit/internal/logger"
 	"github.com/gcc798/microservice-kit/internal/utils"
 	"github.com/gcc798/microservice-kit/internal/utils/idgen"
@@ -39,9 +39,9 @@ const (
 
 // OperLogWriter 操作日志写入器
 type OperLogWriter struct {
-	api      sysv1.API
+	api      systemv1.API
 	logger   logging.Logger
-	logChan  chan *sysv1.OperationLog
+	logChan  chan *systemv1.OperationLog
 	ctx      context.Context
 	cancel   context.CancelFunc
 	wg       sync.WaitGroup
@@ -49,12 +49,12 @@ type OperLogWriter struct {
 }
 
 // NewOperLogWriter 创建并启动一个应用级操作日志写入器。
-func NewOperLogWriter(api sysv1.API, logger logging.Logger) *OperLogWriter {
+func NewOperLogWriter(api systemv1.API, logger logging.Logger) *OperLogWriter {
 	ctx, cancel := context.WithCancel(context.Background())
 	w := &OperLogWriter{
 		api:     api,
 		logger:  logger,
-		logChan: make(chan *sysv1.OperationLog, operLogChannelSize),
+		logChan: make(chan *systemv1.OperationLog, operLogChannelSize),
 		ctx:     ctx,
 		cancel:  cancel,
 	}
@@ -72,7 +72,7 @@ func (w *OperLogWriter) start() {
 func (w *OperLogWriter) batchWrite() {
 	defer w.wg.Done()
 
-	buffer := make([]*sysv1.OperationLog, 0, operLogBatchSize)
+	buffer := make([]*systemv1.OperationLog, 0, operLogBatchSize)
 	ticker := time.NewTicker(operLogFlushInterval)
 	defer ticker.Stop()
 
@@ -82,7 +82,7 @@ func (w *OperLogWriter) batchWrite() {
 		}
 
 		// 批量插入
-		if err := w.api.RecordOperations(w.ctx, &sysv1.RecordOperationsRequest{Logs: buffer}); err != nil {
+		if err := w.api.RecordOperations(w.ctx, &systemv1.RecordOperationsRequest{Logs: buffer}); err != nil {
 			w.logger.Error("批量写入操作日志失败",
 				zap.Error(err),
 				zap.Int("count", len(buffer)))
@@ -118,7 +118,7 @@ func (w *OperLogWriter) batchWrite() {
 }
 
 // Write 写入日志到通道
-func (w *OperLogWriter) Write(log *sysv1.OperationLog) {
+func (w *OperLogWriter) Write(log *systemv1.OperationLog) {
 	select {
 	case w.logChan <- log:
 		// 成功写入通道
@@ -174,7 +174,7 @@ func OperationLog(writer *OperLogWriter) echo.MiddlewareFunc {
 			title := getOperLogTitle(c)
 			businessType := getBusinessType(c)
 
-			logEntry := &sysv1.OperationLog{
+			logEntry := &systemv1.OperationLog{
 				Id: idgen.MustNextID(), Title: title, BusinessType: businessType,
 				Method: c.RouteInfo().Name, RequestMethod: c.Request().Method, DeviceType: deviceType,
 				OperatorName: operName, Url: c.Request().URL.Path, IpAddress: utils.GetClientIP(c),

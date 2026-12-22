@@ -100,19 +100,19 @@ spec:
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: microservice-kit-sys
+  name: microservice-kit-system
 spec:
   replicas: 1
   selector:
-    matchLabels: { app: microservice-kit-sys }
+    matchLabels: { app: microservice-kit-system }
   template:
     metadata:
-      labels: { app: microservice-kit-sys }
+      labels: { app: microservice-kit-system }
     spec:
       terminationGracePeriodSeconds: 40
       containers:
-        - name: sys
-          image: ghcr.io/your-org/microservice-kit-sys:0.1.0
+        - name: system
+          image: ghcr.io/your-org/microservice-kit-system:0.1.0
           ports:
             - { name: http, containerPort: 9011 }
             - { name: grpc, containerPort: 9111 }

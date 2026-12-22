@@ -5,11 +5,11 @@ Native 在组合根初始化 OpenTelemetry。未配置 OTLP 接收端时仍生�
 ## 自动插桩边界
 
 - Gateway HTTP 入口和反向代理：HTTP Server/Client Span。
-- IAM、SYS、Resource、Realtime HTTP 入口：Echo Server Span。
+- IAM、System、Resource、Realtime HTTP 入口：Echo Server Span。
 - gRPC：共享传输层为客户端和服务端传播 Trace Context。
-- PostgreSQL：IAM、SYS、Resource 的组合根通过共享数据库连接注册 SQL Trace。
+- PostgreSQL：IAM、System、Resource 的组合根通过共享数据库连接注册 SQL Trace。
 - Redis：各服务组合根注册 go-redis Trace Hook；业务调用必须继续传递入口 `ctx`。
-- SYS、Resource Worker：使用所属服务生命周期 Context。
+- System、Resource Worker：使用所属服务生命周期 Context。
 - `/health/*` 和 `/metrics` 不创建 HTTP Span，避免探针噪声。
 
 业务 controller、domain、model 不应重复为 HTTP、gRPC、PostgreSQL、Redis 创建基础设施 Span，也不应使用 `context.Background()` 替换入口传入的上下文。

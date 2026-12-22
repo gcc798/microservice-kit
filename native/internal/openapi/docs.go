@@ -648,19 +648,19 @@ const docTemplate = `{
                     "200": {
                         "description": "创建成功",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     },
                     "400": {
                         "description": "请求参数错误",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     },
                     "500": {
                         "description": "服务器内部错误",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     }
                 }
@@ -699,19 +699,19 @@ const docTemplate = `{
                     "200": {
                         "description": "删除成功",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     },
                     "400": {
                         "description": "请求参数错误",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     },
                     "500": {
                         "description": "服务器内部错误",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     }
                 }
@@ -746,7 +746,7 @@ const docTemplate = `{
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                                    "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                                 },
                                 {
                                     "type": "object",
@@ -762,13 +762,13 @@ const docTemplate = `{
                     "400": {
                         "description": "请求参数错误",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     },
                     "500": {
                         "description": "服务器内部错误",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     }
                 }
@@ -803,7 +803,7 @@ const docTemplate = `{
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                                    "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                                 },
                                 {
                                     "type": "object",
@@ -819,13 +819,13 @@ const docTemplate = `{
                     "400": {
                         "description": "请求参数错误",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     },
                     "500": {
                         "description": "服务器内部错误",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     }
                 }
@@ -873,7 +873,7 @@ const docTemplate = `{
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                                    "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                                 },
                                 {
                                     "type": "object",
@@ -889,7 +889,7 @@ const docTemplate = `{
                     "400": {
                         "description": "请求参数错误",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     }
                 }
@@ -928,7 +928,7 @@ const docTemplate = `{
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                                    "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                                 },
                                 {
                                     "type": "object",
@@ -944,13 +944,13 @@ const docTemplate = `{
                     "400": {
                         "description": "请求参数错误",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     },
                     "500": {
                         "description": "服务器内部错误",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     }
                 }
@@ -994,19 +994,19 @@ const docTemplate = `{
                     "200": {
                         "description": "更新成功",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     },
                     "400": {
                         "description": "请求参数错误",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     },
                     "500": {
                         "description": "服务器内部错误",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     }
                 }
@@ -1041,19 +1041,19 @@ const docTemplate = `{
                     "200": {
                         "description": "删除成功",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     },
                     "400": {
                         "description": "请求参数错误",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     },
                     "500": {
                         "description": "服务器内部错误",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     }
                 }
@@ -1092,19 +1092,19 @@ const docTemplate = `{
                     "200": {
                         "description": "创建成功",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     },
                     "400": {
                         "description": "请求参数错误",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     },
                     "500": {
                         "description": "服务器内部错误",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     }
                 }
@@ -1143,19 +1143,19 @@ const docTemplate = `{
                     "200": {
                         "description": "删除成功",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     },
                     "400": {
                         "description": "请求参数错误",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     },
                     "500": {
                         "description": "服务器内部错误",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     }
                 }
@@ -1177,7 +1177,7 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "type": "string",
-                        "example": "\"sys_user_sex\"",
+                        "example": "\"user_gender\"",
                         "description": "字典类型",
                         "name": "dictType",
                         "in": "query",
@@ -1198,7 +1198,7 @@ const docTemplate = `{
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                                    "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                                 },
                                 {
                                     "type": "object",
@@ -1214,13 +1214,13 @@ const docTemplate = `{
                     "400": {
                         "description": "请求参数错误",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     },
                     "500": {
                         "description": "服务器内部错误",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     }
                 }
@@ -1259,19 +1259,19 @@ const docTemplate = `{
                     "200": {
                         "description": "查询成功",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     },
                     "400": {
                         "description": "请求参数错误",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     },
                     "500": {
                         "description": "服务器内部错误",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     }
                 }
@@ -1293,7 +1293,7 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "type": "string",
-                        "example": "\"sys_user_sex\"",
+                        "example": "\"user_gender\"",
                         "description": "字典类型",
                         "name": "dictType",
                         "in": "query",
@@ -1313,7 +1313,7 @@ const docTemplate = `{
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                                    "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                                 },
                                 {
                                     "type": "object",
@@ -1332,13 +1332,13 @@ const docTemplate = `{
                     "400": {
                         "description": "请求参数错误",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     },
                     "500": {
                         "description": "服务器内部错误",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     }
                 }
@@ -1377,7 +1377,7 @@ const docTemplate = `{
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                                    "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                                 },
                                 {
                                     "type": "object",
@@ -1393,13 +1393,13 @@ const docTemplate = `{
                     "400": {
                         "description": "请求参数错误",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     },
                     "500": {
                         "description": "服务器内部错误",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     }
                 }
@@ -1443,19 +1443,19 @@ const docTemplate = `{
                     "200": {
                         "description": "更新成功",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     },
                     "400": {
                         "description": "请求参数错误",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     },
                     "500": {
                         "description": "服务器内部错误",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     }
                 }
@@ -1490,19 +1490,19 @@ const docTemplate = `{
                     "200": {
                         "description": "删除成功",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     },
                     "400": {
                         "description": "请求参数错误",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     },
                     "500": {
                         "description": "服务器内部错误",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     }
                 }
@@ -1541,19 +1541,19 @@ const docTemplate = `{
                     "200": {
                         "description": "创建成功",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     },
                     "400": {
                         "description": "请求参数错误",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     },
                     "500": {
                         "description": "服务器内部错误",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     }
                 }
@@ -1592,19 +1592,19 @@ const docTemplate = `{
                     "200": {
                         "description": "删除成功",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     },
                     "400": {
                         "description": "请求参数错误",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     },
                     "500": {
                         "description": "服务器内部错误",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     }
                 }
@@ -1643,19 +1643,19 @@ const docTemplate = `{
                     "200": {
                         "description": "清理成功",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     },
                     "400": {
                         "description": "请求参数错误",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     },
                     "500": {
                         "description": "服务器内部错误",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     }
                 }
@@ -1694,19 +1694,19 @@ const docTemplate = `{
                     "200": {
                         "description": "查询成功",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     },
                     "400": {
                         "description": "请求参数错误",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     },
                     "500": {
                         "description": "服务器内部错误",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     }
                 }
@@ -1745,7 +1745,7 @@ const docTemplate = `{
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                                    "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                                 },
                                 {
                                     "type": "object",
@@ -1761,13 +1761,13 @@ const docTemplate = `{
                     "400": {
                         "description": "请求参数错误",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     },
                     "500": {
                         "description": "服务器内部错误",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     }
                 }
@@ -1811,19 +1811,19 @@ const docTemplate = `{
                     "200": {
                         "description": "更新成功",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     },
                     "400": {
                         "description": "请求参数错误",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     },
                     "500": {
                         "description": "服务器内部错误",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     }
                 }
@@ -1858,19 +1858,19 @@ const docTemplate = `{
                     "200": {
                         "description": "删除成功",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     },
                     "400": {
                         "description": "请求参数错误",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     },
                     "500": {
                         "description": "服务器内部错误",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     }
                 }
@@ -2281,19 +2281,19 @@ const docTemplate = `{
                     "200": {
                         "description": "创建成功",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     },
                     "400": {
                         "description": "请求参数错误",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     },
                     "500": {
                         "description": "服务器内部错误",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     }
                 }
@@ -2332,19 +2332,19 @@ const docTemplate = `{
                     "200": {
                         "description": "删除成功",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     },
                     "400": {
                         "description": "请求参数错误",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     },
                     "500": {
                         "description": "服务器内部错误",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     }
                 }
@@ -2383,19 +2383,19 @@ const docTemplate = `{
                     "200": {
                         "description": "清理成功",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     },
                     "400": {
                         "description": "请求参数错误",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     },
                     "500": {
                         "description": "服务器内部错误",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     }
                 }
@@ -2434,19 +2434,19 @@ const docTemplate = `{
                     "200": {
                         "description": "查询成功",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     },
                     "400": {
                         "description": "请求参数错误",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     },
                     "500": {
                         "description": "服务器内部错误",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     }
                 }
@@ -2485,7 +2485,7 @@ const docTemplate = `{
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                                    "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                                 },
                                 {
                                     "type": "object",
@@ -2501,13 +2501,13 @@ const docTemplate = `{
                     "400": {
                         "description": "请求参数错误",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     },
                     "500": {
                         "description": "服务器内部错误",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     }
                 }
@@ -2551,19 +2551,19 @@ const docTemplate = `{
                     "200": {
                         "description": "更新成功",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     },
                     "400": {
                         "description": "请求参数错误",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     },
                     "500": {
                         "description": "服务器内部错误",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     }
                 }
@@ -2598,19 +2598,19 @@ const docTemplate = `{
                     "200": {
                         "description": "删除成功",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     },
                     "400": {
                         "description": "请求参数错误",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     },
                     "500": {
                         "description": "服务器内部错误",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response"
                         }
                     }
                 }
@@ -4883,7 +4883,7 @@ const docTemplate = `{
                 }
             }
         },
-        "github_com_gcc798_microservice-kit_application_sys_internal_response.Response": {
+        "github_com_gcc798_microservice-kit_application_system_internal_response.Response": {
             "description": "API 统一响应格式",
             "type": "object",
             "properties": {

@@ -20,7 +20,7 @@ help:
 
 # 创建本地运行配置
 init-config:
-	@for service in gateway iam sys resource realtime; do \
+	@for service in gateway iam system resource realtime; do \
 		for kind in conf zaplogger; do \
 			for profile in dev prod; do \
 				target="application/$$service/$$kind.$$profile.yaml"; \
@@ -32,20 +32,20 @@ init-config:
 
 # 生成 Swagger 文档
 swagger:
-	@swag init -g main.go -d application/gateway,application/iam,application/sys,application/resource,internal/httpresponse,internal/utils -o internal/openapi --parseDependency --parseInternal
+	@swag init -g main.go -d application/gateway,application/iam,application/system,application/resource,internal/httpresponse,internal/utils -o internal/openapi --parseDependency --parseInternal
 	@echo "✅ Swagger 文档已生成: internal/openapi/"
 
 proto:
-	@protoc -I . --go_out=. --go_opt=module=github.com/gcc798/microservice-kit --go-grpc_out=. --go-grpc_opt=module=github.com/gcc798/microservice-kit api/iam/v1/iam.proto api/sys/v1/sys.proto api/resource/v1/resource.proto api/realtime/v1/realtime.proto
+	@protoc -I . --go_out=. --go_opt=module=github.com/gcc798/microservice-kit --go-grpc_out=. --go-grpc_opt=module=github.com/gcc798/microservice-kit api/iam/v1/iam.proto api/system/v1/system.proto api/resource/v1/resource.proto api/realtime/v1/realtime.proto
 
 proto-check:
 	@set -e; tmp_dir=$$(mktemp -d); \
 	trap 'rm -rf "$$tmp_dir"' EXIT; \
-	protoc -I . --go_out="$$tmp_dir" --go_opt=module=github.com/gcc798/microservice-kit --go-grpc_out="$$tmp_dir" --go-grpc_opt=module=github.com/gcc798/microservice-kit api/iam/v1/iam.proto api/sys/v1/sys.proto api/resource/v1/resource.proto api/realtime/v1/realtime.proto; \
+	protoc -I . --go_out="$$tmp_dir" --go_opt=module=github.com/gcc798/microservice-kit --go-grpc_out="$$tmp_dir" --go-grpc_opt=module=github.com/gcc798/microservice-kit api/iam/v1/iam.proto api/system/v1/system.proto api/resource/v1/resource.proto api/realtime/v1/realtime.proto; \
 	diff -ru internal/api/iam/v1/iam.pb.go "$$tmp_dir/internal/api/iam/v1/iam.pb.go"; \
 	diff -ru internal/api/iam/v1/iam_grpc.pb.go "$$tmp_dir/internal/api/iam/v1/iam_grpc.pb.go"; \
-	diff -ru internal/api/sys/v1/sys.pb.go "$$tmp_dir/internal/api/sys/v1/sys.pb.go"; \
-	diff -ru internal/api/sys/v1/sys_grpc.pb.go "$$tmp_dir/internal/api/sys/v1/sys_grpc.pb.go"; \
+	diff -ru internal/api/system/v1/system.pb.go "$$tmp_dir/internal/api/system/v1/system.pb.go"; \
+	diff -ru internal/api/system/v1/system_grpc.pb.go "$$tmp_dir/internal/api/system/v1/system_grpc.pb.go"; \
 	diff -ru internal/api/resource/v1/resource.pb.go "$$tmp_dir/internal/api/resource/v1/resource.pb.go"; \
 	diff -ru internal/api/resource/v1/resource_grpc.pb.go "$$tmp_dir/internal/api/resource/v1/resource_grpc.pb.go"; \
 	diff -ru internal/api/realtime/v1/realtime.pb.go "$$tmp_dir/internal/api/realtime/v1/realtime.pb.go"; \
@@ -54,7 +54,7 @@ proto-check:
 swagger-check:
 	@set -e; tmp_dir=$$(mktemp -d); \
 	trap 'rm -rf "$$tmp_dir"' EXIT; \
-	swag init -g main.go -d application/gateway,application/iam,application/sys,application/resource,internal/httpresponse,internal/utils -o "$$tmp_dir/openapi" --parseDependency --parseInternal >/dev/null; \
+	swag init -g main.go -d application/gateway,application/iam,application/system,application/resource,internal/httpresponse,internal/utils -o "$$tmp_dir/openapi" --parseDependency --parseInternal >/dev/null; \
 	for file in docs.go swagger.json swagger.yaml; do diff -u internal/openapi/$$file "$$tmp_dir/openapi/$$file"; done
 
 # 格式化 Swagger 注释
@@ -71,10 +71,10 @@ build: swagger
 	@echo "正在编译项目..."
 	@go build -o bin/microservice-kit-gateway ./application/gateway
 	@go build -o bin/microservice-kit-iam ./application/iam
-	@go build -o bin/microservice-kit-sys ./application/sys
+	@go build -o bin/microservice-kit-system ./application/system
 	@go build -o bin/microservice-kit-resource ./application/resource
 	@go build -o bin/microservice-kit-realtime ./application/realtime
-	@echo "✅ 网关、IAM、SYS、Resource、Realtime 编译完成"
+	@echo "✅ 网关、IAM、System、Resource、Realtime 编译完成"
 
 # 运行测试
 test:
@@ -88,7 +88,7 @@ vet:
 	@go vet ./...
 
 docker-build: init-config
-	@for target in gateway iam sys resource realtime; do docker build --build-arg TARGET=$$target -t microservice-kit-native-$$target:verify . || exit 1; done
+	@for target in gateway iam system resource realtime; do docker build --build-arg TARGET=$$target -t microservice-kit-native-$$target:verify . || exit 1; done
 
 verify: test vet test-race proto-check swagger-check
 

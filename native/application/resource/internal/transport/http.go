@@ -5,7 +5,7 @@ import (
 	resource "github.com/gcc798/microservice-kit/application/resource/internal/domain"
 	"github.com/gcc798/microservice-kit/application/resource/internal/router"
 	iamv1 "github.com/gcc798/microservice-kit/internal/api/iam/v1"
-	sysv1 "github.com/gcc798/microservice-kit/internal/api/sys/v1"
+	systemv1 "github.com/gcc798/microservice-kit/internal/api/system/v1"
 	"github.com/gcc798/microservice-kit/internal/httpserver"
 	"github.com/gcc798/microservice-kit/internal/httpx"
 	logging "github.com/gcc798/microservice-kit/internal/logger"
@@ -20,7 +20,7 @@ type HTTPOptions struct {
 	Redis       *redis.Client
 	Logger      logging.Logger
 	Security    iamv1.API
-	SystemAPI   sysv1.API
+	SystemAPI   systemv1.API
 	Attachments resource.AttachmentService
 }
 

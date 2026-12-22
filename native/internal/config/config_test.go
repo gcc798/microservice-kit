@@ -35,7 +35,7 @@ func TestServiceConfigsContainOnlyOwnedSections(t *testing.T) {
 	}{
 		{name: "gateway", service: ServiceGateway, sections: []string{"cors", "gateway", "registry", "server", "service"}},
 		{name: "iam", service: ServiceIAM, sections: []string{"auth", "cors", "database", "grpc", "jwt", "redis", "registry", "server", "service"}},
-		{name: "sys", service: ServiceSystem, sections: []string{"auth", "cors", "database", "grpc", "redis", "registry", "server", "service", "workers"}},
+		{name: "system", service: ServiceSystem, sections: []string{"auth", "cors", "database", "grpc", "redis", "registry", "server", "service", "workers"}},
 		{name: "resource", service: ServiceResource, sections: []string{"auth", "cors", "database", "grpc", "redis", "registry", "server", "service", "storage", "workers"}},
 		{name: "realtime", service: ServiceRealtime, sections: []string{"auth", "cors", "grpc", "redis", "registry", "server", "service", "websocket"}},
 	}

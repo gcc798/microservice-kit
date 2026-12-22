@@ -43,7 +43,7 @@ definitions:
         example: 操作成功
         type: string
     type: object
-  github_com_gcc798_microservice-kit_application_sys_internal_response.Response:
+  github_com_gcc798_microservice-kit_application_system_internal_response.Response:
     description: API 统一响应格式
     properties:
       code:
@@ -2143,15 +2143,15 @@ paths:
         "200":
           description: 创建成功
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
         "400":
           description: 请求参数错误
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
         "500":
           description: 服务器内部错误
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
       security:
       - Bearer: []
       summary: 创建配置
@@ -2174,15 +2174,15 @@ paths:
         "200":
           description: 删除成功
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
         "400":
           description: 请求参数错误
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
         "500":
           description: 服务器内部错误
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
       security:
       - Bearer: []
       summary: 删除配置
@@ -2205,7 +2205,7 @@ paths:
           description: 查询成功
           schema:
             allOf:
-            - $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            - $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
             - properties:
                 data:
                   $ref: '#/definitions/response.ConfigResponse'
@@ -2213,11 +2213,11 @@ paths:
         "400":
           description: 请求参数错误
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
         "500":
           description: 服务器内部错误
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
       security:
       - Bearer: []
       summary: 根据ID查询配置
@@ -2245,15 +2245,15 @@ paths:
         "200":
           description: 更新成功
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
         "400":
           description: 请求参数错误
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
         "500":
           description: 服务器内部错误
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
       security:
       - Bearer: []
       summary: 更新配置
@@ -2277,15 +2277,15 @@ paths:
         "200":
           description: 删除成功
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
         "400":
           description: 请求参数错误
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
         "500":
           description: 服务器内部错误
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
       security:
       - Bearer: []
       summary: 批量删除配置
@@ -2310,7 +2310,7 @@ paths:
           description: 查询成功
           schema:
             allOf:
-            - $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            - $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
             - properties:
                 data:
                   $ref: '#/definitions/response.ConfigResponse'
@@ -2318,11 +2318,11 @@ paths:
         "400":
           description: 请求参数错误
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
         "500":
           description: 服务器内部错误
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
       summary: 根据编码获取配置列表
       tags:
       - 配置管理
@@ -2345,7 +2345,7 @@ paths:
           description: 查询成功
           schema:
             allOf:
-            - $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            - $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
             - properties:
                 data:
                   $ref: '#/definitions/response.ConfigDataResponse'
@@ -2353,11 +2353,11 @@ paths:
         "400":
           description: 请求参数错误
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
         "500":
           description: 服务器内部错误
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
       summary: 根据编码获取配置数据
       tags:
       - 配置管理
@@ -2385,7 +2385,7 @@ paths:
           description: 查询成功
           schema:
             allOf:
-            - $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            - $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
             - properties:
                 data:
                   type: object
@@ -2393,7 +2393,7 @@ paths:
         "400":
           description: 请求参数错误
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
       security:
       - Bearer: []
       summary: 分页查询配置列表
@@ -2417,15 +2417,15 @@ paths:
         "200":
           description: 创建成功
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
         "400":
           description: 请求参数错误
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
         "500":
           description: 服务器内部错误
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
       security:
       - Bearer: []
       summary: 创建字典
@@ -2448,15 +2448,15 @@ paths:
         "200":
           description: 删除成功
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
         "400":
           description: 请求参数错误
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
         "500":
           description: 服务器内部错误
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
       security:
       - Bearer: []
       summary: 删除字典
@@ -2479,7 +2479,7 @@ paths:
           description: 查询成功
           schema:
             allOf:
-            - $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            - $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
             - properties:
                 data:
                   $ref: '#/definitions/response.DictDataResponse'
@@ -2487,11 +2487,11 @@ paths:
         "400":
           description: 请求参数错误
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
         "500":
           description: 服务器内部错误
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
       security:
       - Bearer: []
       summary: 根据ID查询字典
@@ -2519,15 +2519,15 @@ paths:
         "200":
           description: 更新成功
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
         "400":
           description: 请求参数错误
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
         "500":
           description: 服务器内部错误
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
       security:
       - Bearer: []
       summary: 更新字典
@@ -2551,15 +2551,15 @@ paths:
         "200":
           description: 删除成功
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
         "400":
           description: 请求参数错误
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
         "500":
           description: 服务器内部错误
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
       security:
       - Bearer: []
       summary: 批量删除字典
@@ -2572,7 +2572,7 @@ paths:
       description: 根据字典类型和键值获取对应的标签（用于数据展示）
       parameters:
       - description: 字典类型
-        example: '"sys_user_sex"'
+        example: '"user_gender"'
         in: query
         name: dictType
         required: true
@@ -2590,7 +2590,7 @@ paths:
           description: 查询成功
           schema:
             allOf:
-            - $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            - $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
             - properties:
                 data:
                   type: string
@@ -2598,11 +2598,11 @@ paths:
         "400":
           description: 请求参数错误
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
         "500":
           description: 服务器内部错误
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
       summary: 根据类型和键值获取标签
       tags:
       - 字典管理
@@ -2624,15 +2624,15 @@ paths:
         "200":
           description: 查询成功
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
         "400":
           description: 请求参数错误
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
         "500":
           description: 服务器内部错误
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
       security:
       - Bearer: []
       summary: 分页查询字典列表
@@ -2645,7 +2645,7 @@ paths:
       description: 根据字典类型获取字典列表，用于前端下拉框等场景。支持获取子字典列表（通过parentId参数）
       parameters:
       - description: 字典类型
-        example: '"sys_user_sex"'
+        example: '"user_gender"'
         in: query
         name: dictType
         required: true
@@ -2662,7 +2662,7 @@ paths:
           description: 查询成功
           schema:
             allOf:
-            - $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            - $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
             - properties:
                 data:
                   items:
@@ -2672,11 +2672,11 @@ paths:
         "400":
           description: 请求参数错误
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
         "500":
           description: 服务器内部错误
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
       summary: 根据类型获取字典列表
       tags:
       - 字典管理
@@ -2698,15 +2698,15 @@ paths:
         "200":
           description: 创建成功
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
         "400":
           description: 请求参数错误
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
         "500":
           description: 服务器内部错误
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
       security:
       - Bearer: []
       summary: 创建登录日志
@@ -2729,15 +2729,15 @@ paths:
         "200":
           description: 删除成功
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
         "400":
           description: 请求参数错误
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
         "500":
           description: 服务器内部错误
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
       security:
       - Bearer: []
       summary: 删除登录日志
@@ -2760,7 +2760,7 @@ paths:
           description: 查询成功
           schema:
             allOf:
-            - $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            - $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
             - properties:
                 data:
                   $ref: '#/definitions/response.LoginLogResponse'
@@ -2768,11 +2768,11 @@ paths:
         "400":
           description: 请求参数错误
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
         "500":
           description: 服务器内部错误
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
       security:
       - Bearer: []
       summary: 根据ID查询登录日志
@@ -2800,15 +2800,15 @@ paths:
         "200":
           description: 更新成功
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
         "400":
           description: 请求参数错误
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
         "500":
           description: 服务器内部错误
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
       security:
       - Bearer: []
       summary: 更新登录日志
@@ -2832,15 +2832,15 @@ paths:
         "200":
           description: 删除成功
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
         "400":
           description: 请求参数错误
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
         "500":
           description: 服务器内部错误
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
       security:
       - Bearer: []
       summary: 批量删除登录日志
@@ -2864,15 +2864,15 @@ paths:
         "200":
           description: 清理成功
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
         "400":
           description: 请求参数错误
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
         "500":
           description: 服务器内部错误
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
       security:
       - Bearer: []
       summary: 清理登录日志
@@ -2896,15 +2896,15 @@ paths:
         "200":
           description: 查询成功
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
         "400":
           description: 请求参数错误
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
         "500":
           description: 服务器内部错误
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
       security:
       - Bearer: []
       summary: 分页查询登录日志列表
@@ -3153,15 +3153,15 @@ paths:
         "200":
           description: 创建成功
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
         "400":
           description: 请求参数错误
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
         "500":
           description: 服务器内部错误
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
       security:
       - Bearer: []
       summary: 创建操作日志
@@ -3184,15 +3184,15 @@ paths:
         "200":
           description: 删除成功
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
         "400":
           description: 请求参数错误
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
         "500":
           description: 服务器内部错误
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
       security:
       - Bearer: []
       summary: 删除操作日志
@@ -3215,7 +3215,7 @@ paths:
           description: 查询成功
           schema:
             allOf:
-            - $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            - $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
             - properties:
                 data:
                   $ref: '#/definitions/response.OperLogResponse'
@@ -3223,11 +3223,11 @@ paths:
         "400":
           description: 请求参数错误
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
         "500":
           description: 服务器内部错误
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
       security:
       - Bearer: []
       summary: 根据ID查询操作日志
@@ -3255,15 +3255,15 @@ paths:
         "200":
           description: 更新成功
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
         "400":
           description: 请求参数错误
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
         "500":
           description: 服务器内部错误
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
       security:
       - Bearer: []
       summary: 更新操作日志
@@ -3287,15 +3287,15 @@ paths:
         "200":
           description: 删除成功
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
         "400":
           description: 请求参数错误
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
         "500":
           description: 服务器内部错误
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
       security:
       - Bearer: []
       summary: 批量删除操作日志
@@ -3319,15 +3319,15 @@ paths:
         "200":
           description: 清理成功
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
         "400":
           description: 请求参数错误
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
         "500":
           description: 服务器内部错误
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
       security:
       - Bearer: []
       summary: 清理操作日志
@@ -3351,15 +3351,15 @@ paths:
         "200":
           description: 查询成功
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
         "400":
           description: 请求参数错误
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
         "500":
           description: 服务器内部错误
           schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_system_internal_response.Response'
       security:
       - Bearer: []
       summary: 分页查询操作日志列表

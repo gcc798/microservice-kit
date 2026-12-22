@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	sysv1 "github.com/gcc798/microservice-kit/internal/api/sys/v1"
+	systemv1 "github.com/gcc798/microservice-kit/internal/api/system/v1"
 	middleware "github.com/gcc798/microservice-kit/internal/httpmiddleware"
 	"github.com/gcc798/microservice-kit/internal/httpx"
 	logging "github.com/gcc798/microservice-kit/internal/logger"
@@ -34,7 +34,7 @@ type Options struct {
 	Port      int            // 监听端口。
 	CORS      bool           // 是否启用跨域中间件。
 	Logger    logging.Logger // 日志记录器。
-	SystemAPI sysv1.API      // 操作日志写入所需的 SYS 接口，可为空。
+	SystemAPI systemv1.API   // 操作日志写入所需的 System 接口，可为空。
 }
 
 // New 创建 HTTP 服务，并返回用于服务注册的业务路由列表。

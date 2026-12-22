@@ -44,7 +44,7 @@ func CheckSwagger(t *testing.T, service string, routes []registry.HTTPRoute) {
 		case "attachment":
 			owner = "resource"
 		case "config", "dict", "loginLog", "operLog":
-			owner = "sys"
+			owner = "system"
 		}
 		if owner == service {
 			for method := range operations {
