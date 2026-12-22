@@ -10,7 +10,7 @@
       "url": "https://github.com/gcc798/microservice-kit",
       "provider": "github",
       "link_mode": "web",
-      "revision": "875cae727da99a08728e3ff0f616df0d607f0a57"
+      "revision": "209b25ad048a57de4f9c33ebd9f9a43cc87fe3a9"
     },
     "views": [
       { "id": "request-path", "label": "请求路径", "focus": ["frontend", "gateway", "iam", "sys", "resource", "realtime", "postgres"], "note": "HTTP/WS 请求进入 Gateway，再到领域服务或 Realtime。" },
@@ -19,7 +19,7 @@
     ]
   },
   "components": [
-    { "id": "frontend", "type": "frontend", "label": "web-react", "sublabel": "React 管理端", "tag": "统一 HTTP 契约", "pos": [40, 310], "size": [150, 70], "sources": [{ "path": "web-react/src/main.tsx", "label": "前端入口" }] },
+    { "id": "frontend", "type": "frontend", "label": "web", "sublabel": "React 管理端", "tag": "统一 HTTP 契约", "pos": [40, 310], "size": [150, 70], "sources": [{ "path": "web/src/main.tsx", "label": "前端入口" }] },
     { "id": "gateway", "type": "backend", "label": "Gateway", "sublabel": "统一入口与动态路由", "tag": "API 路由表 · 流量治理", "pos": [270, 320], "size": [170, 70], "sources": [{ "path": "native/application/gateway/internal/proxy/proxy.go", "line": 89, "label": "动态路由" }] },
     { "id": "iam", "type": "security", "label": "IAM 认证中心", "sublabel": "身份、认证、授权", "tag": "用户 · 角色 · 组织 · 菜单", "pos": [520, 200], "size": [180, 78], "sources": [{ "path": "native/application/iam/internal/domain/token_manager.go", "line": 30, "label": "Token 生命周期" }] },
     { "id": "sys", "type": "backend", "label": "SYS 服务", "sublabel": "系统配置与审计", "tag": "字典 · 配置 · 登录日志 · 操作日志", "pos": [760, 200], "size": [180, 78], "sources": [{ "path": "native/application/sys/internal/migrations/migrations.go", "label": "SYS 领域" }] },

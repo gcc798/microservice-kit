@@ -1,6 +1,6 @@
 # microservice-kit native
 
-`native` 是 microservice-kit 不依赖完整微服务框架的原生 Go 渐进式微服务实现，也是三套后端实现的业务与 HTTP 契约基线。它只保留真实微服务部署形态，不提供单体入口。
+`native` 是 microservice-kit 不依赖完整微服务框架的原生 Go 渐进式微服务实现。它只保留真实微服务部署形态，不提供单体入口。
 
 ## 本地启动
 

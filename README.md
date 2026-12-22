@@ -1,6 +1,6 @@
 # microservice-kit
 
-`microservice-kit` 是一个渐进式微服务后台脚手架 Monorepo：`native` 提供业务语义与 HTTP 契约基线，`web` 是统一前端，`kratos` 和 `gozero` 只是同一能力的框架化实现方式。
+`microservice-kit` 是一个渐进式微服务后台脚手架 Monorepo：`native` 提供业务语义与 HTTP 契约基线，`web` 是统一前端。
 
 ## 先看系统能力
 
@@ -10,7 +10,7 @@
 
 ![系统能力地图预览](system-capability-map/system-capability-map.visual-check.1440x900.light.png)
 
-地图只描述 `native` 的真实能力边界，不把 Kratos / go-zero 的包结构当成业务能力。源规格见 [system-capability-map/system-capability-map.json](system-capability-map/system-capability-map.json)。
+地图只描述 `native` 的真实能力边界。源规格见 [system-capability-map/system-capability-map.json](system-capability-map/system-capability-map.json)。
 
 架构原则、轻量 DDD 使用范围、组合根和部署边界见 [native/docs/architecture.md](native/docs/architecture.md)。
 
@@ -82,15 +82,13 @@ Native 使用轻量 DDD：限界上下文、事务不变量、领域服务和跨
 ```text
 microservice-kit/
 ├── native/      # 原生 Go 微服务实现，业务与 HTTP 契约基线
-├── kratos/      # Kratos 框架实现（展示方式）
-├── gozero/      # go-zero 框架实现（展示方式）
 ├── web/   # React + TypeScript 管理端
 ├── system-capability-map/ # 交互式能力地图、规格与预览
 ├── AGENTS.md    # 开发约定
 └── README.md
 ```
 
-详细的 native 启动、配置、认证、迁移和部署说明见 [native/README.md](native/README.md)。go-zero 的实现说明见 [gozero/README.md](gozero/README.md)，前端说明见 [web/README.md](web/README.md)。
+详细的 native 启动、配置、认证、迁移和部署说明见 [native/README.md](native/README.md)。前端说明见 [web/README.md](web/README.md)。
 
 ## 快速启动 native
 
@@ -122,20 +120,17 @@ docker compose up --build
 
 ## 开发与质量检查
 
-各 Go 子工程拥有独立 `go.mod`，在对应目录执行命令：
+分别验证后端和前端。
 
 ```bash
 (cd native && make ci)
-(cd kratos && make proto-all && make ent && make wire && make test && make build-all)
-(cd gozero && make verify && make build-all)
 (cd web && pnpm install && pnpm build)
 ```
 
 ## 契约原则
 
 - `native` 定义接口路径、参数、响应、错误语义和业务规则。
-- `kratos` / `gozero` 可以改变工程分层，但不得改变对外业务语义。
-- `web` 只依赖一套 HTTP 契约，不为不同后端写兼容分支。
+- `web` 只依赖一套 HTTP 契约。
 - 生成代码用对应框架命令重新生成，不手工修改生成结果。
 - 新工程默认不兼容旧配置、旧接口或旧数据；只有明确要求时才添加兼容逻辑。
 

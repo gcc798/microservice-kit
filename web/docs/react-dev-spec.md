@@ -1,157 +1,13 @@
-# web 开发规范
+# Web 开发规范
 
 ## 1. 项目目标
 
-`web` 是对现有 [web](/Users/guoc/dev/code_go/src/nai-tizi/web) 管理后台的 React 全量重写工程。
+管理端与 Native Gateway 的 HTTP 和 WebSocket 契约保持一致。
 
-这份工程同时承担两个目标：
+## 2. 接口契约
 
-- 保证 React 版与现有后台的功能、路由、权限、主要交互路径保持等价。
-- 作为学习 React 的工程，代码实现必须优先满足“可读、可学、可跟踪”，避免为了抽象而抽象。
-
-本工程不是在旧 Vue 工程上做局部改造，而是一个新的前端实现。因此：
-
-- 不延续第一次开发变动留下的前端兼容残留作为默认策略。
-- 不以旧前端中的历史字段混用作为新的设计标准。
-- 仅在后端契约无法完整表达返回结构时，才将旧前端作为补充参考。
-
-## 2. 契约来源与优先级
-
-React 工程开发时，接口真相来源按以下优先级执行，后级只能补充前级，不能覆盖前级。
-
-### 2.1 第一优先级：`.api` 文件
-
-主来源目录：
-
-- [gozero/application/sys-api/api](/Users/guoc/dev/code_go/src/nai-tizi/gozero/application/sys-api/api)
-
-用途：
-
-- 定义 URL
-- 定义 HTTP Method
-- 定义 Path 参数
-- 定义 Query 参数
-- 定义 Body 请求结构
-
-约束：
-
-- 前端 API 模块必须直接按 `.api` 文件实现请求。
-- 禁止根据旧前端代码“猜测”接口 URL。
-- 禁止随意修改字段名以贴合旧页面习惯。
-
-业务接口默认固定前缀：
-
-- `/api/v1/*`
-
-非 `/api` 例外接口必须单列处理：
-
-- `/login`
-- `/logout`
-- `/auth/refresh`
-- `/me`
-- `/captcha/*`
-- `/health*`
-
-### 2.2 第二优先级：`internal/types/types.go`
-
-参考文件：
-
-- [gozero/application/sys-api/internal/types/types.go](/Users/guoc/dev/code_go/src/nai-tizi/gozero/application/sys-api/internal/types/types.go)
-
-用途：
-
-- 校验 `.api` 生成后的请求结构
-- 二次确认字段名、tag、路径参数和表单参数定义
-
-约束：
-
-- 优先用于确认“请求结构”，不是最终响应结构的唯一依据。
-- 当前端实现与 `.api` 理解出现偏差时，先对照该文件检查字段名和参数位置。
-
-### 2.3 第三优先级：`internal/logic/**`
-
-参考目录：
-
-- [gozero/application/sys-api/internal/logic](/Users/guoc/dev/code_go/src/nai-tizi/gozero/application/sys-api/internal/logic)
-
-用途：
-
-- 确认 `CommonResp.data` 的真实返回值结构
-- 判断分页数据、登录返回、详情返回、树结构返回的真实形态
-
-已确认的后端返回模式：
-
-#### 认证返回
-
-登录与刷新返回以 [auth/common.go](/Users/guoc/dev/code_go/src/nai-tizi/gozero/application/sys-api/internal/logic/auth/common.go) 为准，核心字段为：
-
-- `accessToken`
-- `refreshToken`
-- `expiresIn`
-- `refreshExpiresIn`
-- `userInfo`
-
-其中 `userInfo` 已确认包含：
-
-- `userId`
-- `username`
-- `nickname`
-- `phonenumber`
-- `email`
-- `avatar`
-- `userType`
-
-#### 分页返回
-
-分页类返回以 [commonutil/common.go](/Users/guoc/dev/code_go/src/nai-tizi/gozero/application/sys-api/internal/logic/commonutil/common.go) 中的 `PageData` 为准，固定字段为：
-
-- `records`
-- `total`
-- `size`
-- `current`
-- `pages`
-
-因此 React 版所有分页页面统一读取这一套字段，不再发明新的分页结构。
-
-#### 树结构、详情、权限类返回
-
-以下类型的接口通常直接把实际结果放进 `CommonResp.data`：
-
-- 菜单树
-- 组织树
-- 详情对象
-- 角色权限列表
-- 角色菜单 ID 列表
-
-实现时应优先查看对应 `logic` 中 `Data:` 的实际赋值方式，不要只根据名字推断。
-
-### 2.4 第四优先级：现有 `web` 工程
-
-参考目录：
-
-- [web/src/api](/Users/guoc/dev/code_go/src/nai-tizi/web/src/api)
-- [web/src/views](/Users/guoc/dev/code_go/src/nai-tizi/web/src/views)
-- [web/src/types](/Users/guoc/dev/code_go/src/nai-tizi/web/src/types)
-
-用途：
-
-- 当前三层无法完整判断返回值结构时，补充页面实际使用方式
-- 辅助判断已有页面如何消费返回数据
-
-约束：
-
-- 只能补充，不能覆盖后端源码。
-- 如果旧前端字段和后端真实返回不一致，以后端为准。
-- 旧前端中的历史兼容逻辑，默认不迁移。
-
-### 2.5 统一优先级结论
-
-当 `.api`、`internal/types`、`internal/logic`、现有 `web` 四者不一致时，统一按以下顺序裁决：
-
-1. `.api`
-2. `internal/types`
-3. `internal/logic` 中的真实返回组装
-4. 现有 `web` 工程参考
+从 [OpenAPI](../../native/internal/openapi/swagger.yaml) 了解路径和参数。以 [领域服务](../../native/application) 内的 router、request、controller 和响应模型为准。发现偏差时修正注释并在 native 运行 `make swagger`。客户端调用统一放在 [src/api](../src/api)。
+角色 API 权限分为手工和菜单派生两个来源。编辑时只提交手工选择。
 
 ## 3. 技术栈与目录约束
 
@@ -160,7 +16,7 @@ React 工程固定采用以下技术栈：
 - React
 - TypeScript
 - Vite
-- Ant Design
+- Appica UI
 - React Router
 - Zustand
 - Axios
@@ -243,9 +99,9 @@ React 版第一阶段即按“全量等价迁移”执行，不做核心页裁�
 
 ### 5.2 请求实现规则
 
-- URL 必须直接参考 `.api`。
-- Method 必须直接参考 `.api`。
-- Path 参数、Query 参数、Body 字段名必须直接参考 `.api` 与 `internal/types`。
+- URL 必须直接参考 路由定义。
+- Method 必须直接参考 路由定义。
+- Path 参数、Query 参数、Body 字段名必须直接参考 路由定义 与 `internal/request`。
 - 不允许为了复用旧页面代码而篡改接口字段名。
 
 ### 5.3 统一响应处理规则
@@ -296,7 +152,7 @@ export interface AuthLoginData {
 
 - 页面实体类型优先按真实返回值建模。
 - 不强行继承旧 Vue 工程里的历史命名。
-- 如果某个返回值无法仅通过 `.api` 和 `internal/types` 理解，就继续参考后端 `logic` 返回代码。
+- 如果某个返回值无法仅通过 路由定义 和 `internal/request` 理解，就继续参考后端 `controller` 返回代码。
 - 如果仍不能准确判断，再参考现有 `web` 的返回值定义和页面用法。
 
 实现原则：
