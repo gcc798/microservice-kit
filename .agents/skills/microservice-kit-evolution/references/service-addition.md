@@ -16,7 +16,7 @@
 
 - Consul/注册发现、HTTP/gRPC 注册和健康检查；
 - Docker Compose、部署脚本和横向扩展配置；
-- README、AGENTS.md、架构文档、能力地图；
+- README、AGENTS.md、架构文档；
 - 服务配置、日志配置、迁移、生成代码和测试；
 - 删除所有旧入口、旧容器名、旧链接和旧规划文档。
 

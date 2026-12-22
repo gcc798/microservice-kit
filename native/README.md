@@ -4,7 +4,7 @@
 
 ## 本地启动
 
-依赖 Go 1.26.5 和 PostgreSQL 16；IAM/SYS 另外使用 Redis 7。先从 Git 托管的模板创建本地配置，再选择运行环境：
+依赖 Go 1.26.5 和 PostgreSQL 16，IAM、SYS、Resource 和 Realtime 还需要 Redis 7。先从 Git 托管的模板创建本地配置，再选择运行环境：
 
 ```bash
 cd native

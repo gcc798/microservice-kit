@@ -9,7 +9,7 @@
 - `make verify`
 - `git diff --check`
 
-涉及 Proto 时，额外执行 Proto 生成和一致性检查；涉及能力地图时，验证源 JSON、生成产物和可视化检查。
+涉及 Proto 时，额外执行 Proto 生成和一致性检查。
 
 ## 真实服务验证
 
