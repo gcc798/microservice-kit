@@ -15,6 +15,208 @@ const docTemplate = `{
     "host": "{{.Host}}",
     "basePath": "{{.BasePath}}",
     "paths": {
+        "/api/v1/api-permission": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "API 权限"
+                ],
+                "summary": "查询 API 权限",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_iam_internal_response.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/model.ApiPermission"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "API 权限"
+                ],
+                "summary": "创建 API 权限",
+                "parameters": [
+                    {
+                        "description": "请求参数",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/request.ApiPermissionSaveRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_iam_internal_response.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/model.ApiPermission"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/api-permission/tree": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "API 权限"
+                ],
+                "summary": "获取权限树",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_iam_internal_response.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/iam.ApiPermissionTree"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/api-permission/{id}": {
+            "put": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "API 权限"
+                ],
+                "summary": "更新 API 权限",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "记录 ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "请求参数",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/request.ApiPermissionSaveRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_iam_internal_response.Response"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "API 权限"
+                ],
+                "summary": "删除 API 权限",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "记录 ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_iam_internal_response.Response"
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/attachment/business": {
             "get": {
                 "description": "根据业务类型和业务ID查询附件列表",
@@ -414,55 +616,6 @@ const docTemplate = `{
             }
         },
         "/api/v1/config": {
-            "put": {
-                "security": [
-                    {
-                        "Bearer": []
-                    }
-                ],
-                "description": "更新配置数据",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "配置管理"
-                ],
-                "summary": "更新配置",
-                "parameters": [
-                    {
-                        "description": "更新配置请求",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/request.UpdateConfigRequest"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "更新成功",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
-                        }
-                    },
-                    "400": {
-                        "description": "请求参数错误",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
-                        }
-                    },
-                    "500": {
-                        "description": "服务器内部错误",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
-                        }
-                    }
-                }
-            },
             "post": {
                 "security": [
                     {
@@ -802,6 +955,62 @@ const docTemplate = `{
                     }
                 }
             },
+            "put": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "description": "更新配置数据",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "配置管理"
+                ],
+                "summary": "更新配置",
+                "parameters": [
+                    {
+                        "description": "更新配置请求",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/request.UpdateConfigRequest"
+                        }
+                    },
+                    {
+                        "type": "integer",
+                        "description": "记录 ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "更新成功",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                        }
+                    },
+                    "400": {
+                        "description": "请求参数错误",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                        }
+                    },
+                    "500": {
+                        "description": "服务器内部错误",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                        }
+                    }
+                }
+            },
             "delete": {
                 "security": [
                     {
@@ -851,55 +1060,6 @@ const docTemplate = `{
             }
         },
         "/api/v1/dict": {
-            "put": {
-                "security": [
-                    {
-                        "Bearer": []
-                    }
-                ],
-                "description": "更新字典数据",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "字典管理"
-                ],
-                "summary": "更新字典",
-                "parameters": [
-                    {
-                        "description": "更新字典请求",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/request.UpdateDictRequest"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "更新成功",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
-                        }
-                    },
-                    "400": {
-                        "description": "请求参数错误",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
-                        }
-                    },
-                    "500": {
-                        "description": "服务器内部错误",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
-                        }
-                    }
-                }
-            },
             "post": {
                 "security": [
                     {
@@ -1066,6 +1226,57 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/v1/dict/page": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "description": "分页查询字典列表，支持按类型、标签、状态筛选",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "字典管理"
+                ],
+                "summary": "分页查询字典列表",
+                "parameters": [
+                    {
+                        "description": "分页条件",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/request.PageDictRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "查询成功",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                        }
+                    },
+                    "400": {
+                        "description": "请求参数错误",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                        }
+                    },
+                    "500": {
+                        "description": "服务器内部错误",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/dict/type": {
             "get": {
                 "description": "根据字典类型获取字典列表，用于前端下拉框等场景。支持获取子字典列表（通过parentId参数）",
@@ -1193,6 +1404,62 @@ const docTemplate = `{
                     }
                 }
             },
+            "put": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "description": "更新字典数据",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "字典管理"
+                ],
+                "summary": "更新字典",
+                "parameters": [
+                    {
+                        "description": "更新字典请求",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/request.UpdateDictRequest"
+                        }
+                    },
+                    {
+                        "type": "integer",
+                        "description": "记录 ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "更新成功",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                        }
+                    },
+                    "400": {
+                        "description": "请求参数错误",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                        }
+                    },
+                    "500": {
+                        "description": "服务器内部错误",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                        }
+                    }
+                }
+            },
             "delete": {
                 "security": [
                     {
@@ -1242,55 +1509,6 @@ const docTemplate = `{
             }
         },
         "/api/v1/loginLog": {
-            "put": {
-                "security": [
-                    {
-                        "Bearer": []
-                    }
-                ],
-                "description": "更新登录日志记录",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "登录日志"
-                ],
-                "summary": "更新登录日志",
-                "parameters": [
-                    {
-                        "description": "更新登录日志请求",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/request.UpdateLoginLogRequest"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "更新成功",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
-                        }
-                    },
-                    "400": {
-                        "description": "请求参数错误",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
-                        }
-                    },
-                    "500": {
-                        "description": "服务器内部错误",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
-                        }
-                    }
-                }
-            },
             "post": {
                 "security": [
                     {
@@ -1443,6 +1661,57 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/v1/loginLog/page": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "description": "分页查询登录日志列表，支持按用户名、IP、状态、时间范围筛选",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "登录日志"
+                ],
+                "summary": "分页查询登录日志列表",
+                "parameters": [
+                    {
+                        "description": "分页条件",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/request.PageLoginLogRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "查询成功",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                        }
+                    },
+                    "400": {
+                        "description": "请求参数错误",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                        }
+                    },
+                    "500": {
+                        "description": "服务器内部错误",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/loginLog/{id}": {
             "get": {
                 "security": [
@@ -1487,6 +1756,62 @@ const docTemplate = `{
                                     }
                                 }
                             ]
+                        }
+                    },
+                    "400": {
+                        "description": "请求参数错误",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                        }
+                    },
+                    "500": {
+                        "description": "服务器内部错误",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                        }
+                    }
+                }
+            },
+            "put": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "description": "更新登录日志记录",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "登录日志"
+                ],
+                "summary": "更新登录日志",
+                "parameters": [
+                    {
+                        "description": "更新登录日志请求",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/request.UpdateLoginLogRequest"
+                        }
+                    },
+                    {
+                        "type": "integer",
+                        "description": "记录 ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "更新成功",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
                         }
                     },
                     "400": {
@@ -1924,55 +2249,6 @@ const docTemplate = `{
             }
         },
         "/api/v1/operLog": {
-            "put": {
-                "security": [
-                    {
-                        "Bearer": []
-                    }
-                ],
-                "description": "更新操作日志记录",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "操作日志"
-                ],
-                "summary": "更新操作日志",
-                "parameters": [
-                    {
-                        "description": "更新操作日志请求",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/request.UpdateOperLogRequest"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "更新成功",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
-                        }
-                    },
-                    "400": {
-                        "description": "请求参数错误",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
-                        }
-                    },
-                    "500": {
-                        "description": "服务器内部错误",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
-                        }
-                    }
-                }
-            },
             "post": {
                 "security": [
                     {
@@ -2220,6 +2496,62 @@ const docTemplate = `{
                                     }
                                 }
                             ]
+                        }
+                    },
+                    "400": {
+                        "description": "请求参数错误",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                        }
+                    },
+                    "500": {
+                        "description": "服务器内部错误",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                        }
+                    }
+                }
+            },
+            "put": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "description": "更新操作日志记录",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "操作日志"
+                ],
+                "summary": "更新操作日志",
+                "parameters": [
+                    {
+                        "description": "更新操作日志请求",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/request.UpdateOperLogRequest"
+                        }
+                    },
+                    {
+                        "type": "integer",
+                        "description": "记录 ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "更新成功",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
                         }
                     },
                     "400": {
@@ -3233,113 +3565,56 @@ const docTemplate = `{
                 }
             }
         },
-        "/api/v1/system/dict/page": {
+        "/api/v1/role/{roleId}/api-permissions": {
             "get": {
                 "security": [
                     {
                         "Bearer": []
                     }
                 ],
-                "description": "分页查询字典列表，支持按类型、标签、状态筛选",
-                "consumes": [
-                    "application/json"
-                ],
                 "produces": [
                     "application/json"
                 ],
                 "tags": [
-                    "字典管理"
+                    "API 权限"
                 ],
-                "summary": "分页查询字典列表",
+                "summary": "按来源查询角色授权",
                 "parameters": [
                     {
-                        "minimum": 1,
                         "type": "integer",
-                        "description": "页码",
-                        "name": "pageNum",
-                        "in": "query",
+                        "description": "记录 ID",
+                        "name": "roleId",
+                        "in": "path",
                         "required": true
-                    },
-                    {
-                        "minimum": 1,
-                        "type": "integer",
-                        "description": "每页数量",
-                        "name": "pageSize",
-                        "in": "query",
-                        "required": true
-                    },
-                    {
-                        "type": "string",
-                        "example": "\"sort\"",
-                        "description": "排序列",
-                        "name": "orderByColumn",
-                        "in": "query"
-                    },
-                    {
-                        "enum": [
-                            "asc",
-                            "desc"
-                        ],
-                        "type": "string",
-                        "example": "\"asc\"",
-                        "description": "排序方向",
-                        "name": "isAsc",
-                        "in": "query"
-                    },
-                    {
-                        "type": "string",
-                        "description": "字典类型",
-                        "name": "dictType",
-                        "in": "query"
-                    },
-                    {
-                        "type": "string",
-                        "description": "字典标签（模糊查询）",
-                        "name": "dictLabel",
-                        "in": "query"
-                    },
-                    {
-                        "enum": [
-                            0,
-                            1,
-                            -1
-                        ],
-                        "type": "integer",
-                        "description": "状态：0正常 1停用 -1全部",
-                        "name": "status",
-                        "in": "query"
                     }
                 ],
                 "responses": {
                     "200": {
-                        "description": "查询成功",
+                        "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
-                        }
-                    },
-                    "400": {
-                        "description": "请求参数错误",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
-                        }
-                    },
-                    "500": {
-                        "description": "服务器内部错误",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_iam_internal_response.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/iam.RolePermissionGrants"
+                                        }
+                                    }
+                                }
+                            ]
                         }
                     }
                 }
-            }
-        },
-        "/api/v1/system/loginLog/page": {
+            },
             "post": {
                 "security": [
                     {
                         "Bearer": []
                     }
                 ],
-                "description": "分页查询登录日志列表，支持按用户名、IP、状态、时间范围筛选",
                 "consumes": [
                     "application/json"
                 ],
@@ -3347,98 +3622,258 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "登录日志"
+                    "API 权限"
                 ],
-                "summary": "分页查询登录日志列表",
+                "summary": "保存角色手工授权",
                 "parameters": [
                     {
-                        "minimum": 1,
                         "type": "integer",
-                        "description": "页码",
-                        "name": "pageNum",
-                        "in": "query",
+                        "description": "记录 ID",
+                        "name": "roleId",
+                        "in": "path",
                         "required": true
                     },
                     {
-                        "minimum": 1,
-                        "type": "integer",
-                        "description": "每页数量",
-                        "name": "pageSize",
-                        "in": "query",
-                        "required": true
-                    },
-                    {
-                        "type": "string",
-                        "example": "\"loginTime\"",
-                        "description": "排序列",
-                        "name": "orderByColumn",
-                        "in": "query"
-                    },
-                    {
-                        "enum": [
-                            "asc",
-                            "desc"
-                        ],
-                        "type": "string",
-                        "example": "\"desc\"",
-                        "description": "排序方向",
-                        "name": "isAsc",
-                        "in": "query"
-                    },
-                    {
-                        "type": "string",
-                        "description": "用户名（模糊查询）",
-                        "name": "userName",
-                        "in": "query"
-                    },
-                    {
-                        "type": "string",
-                        "description": "登录IP（模糊查询）",
-                        "name": "ipaddr",
-                        "in": "query"
-                    },
-                    {
-                        "enum": [
-                            0,
-                            1
-                        ],
-                        "type": "integer",
-                        "description": "登录状态：0成功 1失败，不传或null表示全部",
-                        "name": "status",
-                        "in": "query"
-                    },
-                    {
-                        "type": "string",
-                        "example": "\"2024-01-01 00:00:00\"",
-                        "description": "开始时间",
-                        "name": "startTime",
-                        "in": "query"
-                    },
-                    {
-                        "type": "string",
-                        "example": "\"2024-12-31 23:59:59\"",
-                        "description": "结束时间",
-                        "name": "endTime",
-                        "in": "query"
+                        "description": "请求参数",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/request.ApiPermissionAssignRequest"
+                        }
                     }
                 ],
                 "responses": {
                     "200": {
-                        "description": "查询成功",
+                        "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_iam_internal_response.Response"
                         }
-                    },
-                    "400": {
-                        "description": "请求参数错误",
+                    }
+                }
+            }
+        },
+        "/api/v1/role/{roleId}/menus": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "角色管理"
+                ],
+                "summary": "获取角色菜单 ID",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "记录 ID",
+                        "name": "roleId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_iam_internal_response.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "integer",
+                                                "format": "int64"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
                         }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "角色管理"
+                ],
+                "summary": "分配角色菜单",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "记录 ID",
+                        "name": "roleId",
+                        "in": "path",
+                        "required": true
                     },
-                    "500": {
-                        "description": "服务器内部错误",
+                    {
+                        "description": "请求参数",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
                         "schema": {
-                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response"
+                            "$ref": "#/definitions/request.AssignRoleMenusRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_iam_internal_response.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/role/{roleId}/users": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "角色管理"
+                ],
+                "summary": "查询角色下的用户",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "记录 ID",
+                        "name": "roleId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_iam_internal_response.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/model.User"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "角色管理"
+                ],
+                "summary": "批量添加角色用户",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "记录 ID",
+                        "name": "roleId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "请求参数",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/request.BatchRoleUsersRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_iam_internal_response.Response"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "角色管理"
+                ],
+                "summary": "批量移除角色用户",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "记录 ID",
+                        "name": "roleId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "请求参数",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/request.BatchRoleUsersRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_iam_internal_response.Response"
                         }
                     }
                 }
@@ -3867,6 +4302,98 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/v1/user/{id}/api-permissions": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "API 权限"
+                ],
+                "summary": "查询用户直接授权",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "记录 ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_iam_internal_response.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "integer",
+                                                "format": "int64"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "API 权限"
+                ],
+                "summary": "保存用户手工授权",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "记录 ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "请求参数",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/request.ApiPermissionAssignRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_iam_internal_response.Response"
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/user/{id}/password": {
             "put": {
                 "description": "管理员重置指定用户的密码",
@@ -4024,6 +4551,40 @@ const docTemplate = `{
                 }
             }
         },
+        "/captcha/enabled-types": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "验证码"
+                ],
+                "summary": "获取已启用的验证码类型",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_iam_internal_response.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
         "/captcha/image": {
             "get": {
                 "consumes": [
@@ -4094,40 +4655,6 @@ const docTemplate = `{
                                     "properties": {
                                         "data": {
                                             "$ref": "#/definitions/captcha.CaptchaData"
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    }
-                }
-            }
-        },
-        "/captcha/types": {
-            "get": {
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "验证码"
-                ],
-                "summary": "获取已启用的验证码类型",
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_iam_internal_response.Response"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "type": "array",
-                                            "items": {
-                                                "type": "string"
-                                            }
                                         }
                                     }
                                 }
@@ -4219,6 +4746,70 @@ const docTemplate = `{
                                     "properties": {
                                         "data": {
                                             "type": "string"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "/resource/sms/code": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "验证码"
+                ],
+                "summary": "发送短信验证码",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "手机号",
+                        "name": "phonenumber",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_iam_internal_response.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/system/user/xcxGetInfo": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "用户管理"
+                ],
+                "summary": "获取小程序用户信息",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_gcc798_microservice-kit_application_iam_internal_response.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/response.XcxUserInfo"
                                         }
                                     }
                                 }
@@ -4332,6 +4923,65 @@ const docTemplate = `{
                 }
             }
         },
+        "iam.ApiPermissionTree": {
+            "type": "object",
+            "properties": {
+                "action": {
+                    "type": "string"
+                },
+                "children": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/iam.ApiPermissionTree"
+                    }
+                },
+                "code": {
+                    "type": "string"
+                },
+                "createBy": {
+                    "type": "integer"
+                },
+                "createdTime": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "method": {
+                    "type": "string"
+                },
+                "module": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "nodeType": {
+                    "type": "integer"
+                },
+                "parentId": {
+                    "type": "integer"
+                },
+                "path": {
+                    "type": "string"
+                },
+                "remark": {
+                    "type": "string"
+                },
+                "sort": {
+                    "type": "integer"
+                },
+                "status": {
+                    "type": "integer"
+                },
+                "updateBy": {
+                    "type": "integer"
+                },
+                "updatedTime": {
+                    "type": "string"
+                }
+            }
+        },
         "iam.CreateUserRequest": {
             "type": "object",
             "required": [
@@ -4349,6 +4999,9 @@ const docTemplate = `{
                 },
                 "nickName": {
                     "type": "string"
+                },
+                "orgId": {
+                    "type": "integer"
                 },
                 "password": {
                     "type": "string",
@@ -4480,6 +5133,23 @@ const docTemplate = `{
                 }
             }
         },
+        "iam.RolePermissionGrants": {
+            "type": "object",
+            "properties": {
+                "derivedIds": {
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                },
+                "manualIds": {
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                }
+            }
+        },
         "iam.UserInfo": {
             "description": "用户基本信息",
             "type": "object",
@@ -4533,6 +5203,59 @@ const docTemplate = `{
                     "description": "用户名",
                     "type": "string",
                     "example": "admin"
+                }
+            }
+        },
+        "model.ApiPermission": {
+            "type": "object",
+            "properties": {
+                "action": {
+                    "type": "string"
+                },
+                "code": {
+                    "type": "string"
+                },
+                "createBy": {
+                    "type": "integer"
+                },
+                "createdTime": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "method": {
+                    "type": "string"
+                },
+                "module": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "nodeType": {
+                    "type": "integer"
+                },
+                "parentId": {
+                    "type": "integer"
+                },
+                "path": {
+                    "type": "string"
+                },
+                "remark": {
+                    "type": "string"
+                },
+                "sort": {
+                    "type": "integer"
+                },
+                "status": {
+                    "type": "integer"
+                },
+                "updateBy": {
+                    "type": "integer"
+                },
+                "updatedTime": {
+                    "type": "string"
                 }
             }
         },
@@ -4633,7 +5356,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "dataScope": {
-                    "description": "数据范围：1全部 2自定义 3本组织 4本组织及以下 5仅本人",
+                    "description": "数据范围：1全部 3本组织 4本组织及以下 5仅本人",
                     "type": "integer"
                 },
                 "id": {
@@ -4670,6 +5393,176 @@ const docTemplate = `{
                 },
                 "updatedTime": {
                     "type": "string"
+                }
+            }
+        },
+        "model.User": {
+            "type": "object",
+            "properties": {
+                "avatar": {
+                    "description": "头像URL",
+                    "type": "string"
+                },
+                "createBy": {
+                    "description": "创建人",
+                    "type": "integer"
+                },
+                "createdTime": {
+                    "type": "string"
+                },
+                "email": {
+                    "description": "邮箱",
+                    "type": "string"
+                },
+                "id": {
+                    "description": "用户ID（使用分布式ID）",
+                    "type": "integer"
+                },
+                "loginDate": {
+                    "description": "最后登录时间（时间戳）",
+                    "type": "integer"
+                },
+                "loginIp": {
+                    "description": "最后登录IP",
+                    "type": "string"
+                },
+                "nickName": {
+                    "description": "昵称（显示名称）",
+                    "type": "string"
+                },
+                "openId": {
+                    "description": "微信OpenID",
+                    "type": "string"
+                },
+                "orgId": {
+                    "description": "组织ID",
+                    "type": "integer"
+                },
+                "phonenumber": {
+                    "description": "手机号",
+                    "type": "string"
+                },
+                "remark": {
+                    "description": "备注",
+                    "type": "string"
+                },
+                "sex": {
+                    "description": "性别：0男 1女 2未知",
+                    "type": "integer"
+                },
+                "sort": {
+                    "description": "排序字段",
+                    "type": "integer"
+                },
+                "status": {
+                    "description": "状态：0正常 1停用",
+                    "type": "integer"
+                },
+                "unionId": {
+                    "description": "微信UnionID",
+                    "type": "string"
+                },
+                "updateBy": {
+                    "description": "更新人",
+                    "type": "integer"
+                },
+                "updatedTime": {
+                    "type": "string"
+                },
+                "userName": {
+                    "description": "用户名（登录账号）",
+                    "type": "string"
+                },
+                "userType": {
+                    "description": "用户类型：0系统用户 1微信用户 2APP用户",
+                    "type": "integer"
+                }
+            }
+        },
+        "request.ApiPermissionAssignRequest": {
+            "type": "object",
+            "properties": {
+                "permissionIds": {
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                }
+            }
+        },
+        "request.ApiPermissionSaveRequest": {
+            "type": "object",
+            "required": [
+                "action",
+                "code",
+                "module",
+                "name"
+            ],
+            "properties": {
+                "action": {
+                    "type": "string",
+                    "maxLength": 32
+                },
+                "code": {
+                    "type": "string",
+                    "maxLength": 128
+                },
+                "method": {
+                    "type": "string",
+                    "maxLength": 16
+                },
+                "module": {
+                    "type": "string",
+                    "maxLength": 64
+                },
+                "name": {
+                    "type": "string",
+                    "maxLength": 64
+                },
+                "nodeType": {
+                    "type": "integer",
+                    "enum": [
+                        0,
+                        1,
+                        2
+                    ]
+                },
+                "parentId": {
+                    "type": "integer"
+                },
+                "path": {
+                    "type": "string",
+                    "maxLength": 255
+                },
+                "remark": {
+                    "type": "string",
+                    "maxLength": 500
+                },
+                "sort": {
+                    "type": "integer"
+                },
+                "status": {
+                    "type": "integer",
+                    "enum": [
+                        0,
+                        1
+                    ]
+                }
+            }
+        },
+        "request.AssignRoleMenusRequest": {
+            "type": "object",
+            "properties": {
+                "menuIds": {
+                    "description": "菜单ID列表",
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    },
+                    "example": [
+                        1001,
+                        1002
+                    ]
                 }
             }
         },
@@ -4799,6 +5692,25 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/iam.CreateUserRequest"
                     }
+                }
+            }
+        },
+        "request.BatchRoleUsersRequest": {
+            "type": "object",
+            "required": [
+                "userIds"
+            ],
+            "properties": {
+                "userIds": {
+                    "description": "用户ID列表",
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    },
+                    "example": [
+                        1001,
+                        1002
+                    ]
                 }
             }
         },
@@ -5149,9 +6061,9 @@ const docTemplate = `{
             ],
             "properties": {
                 "dataScope": {
-                    "description": "数据范围：1全部 2自定义 3本组织 4本组织及以下 5仅本人",
+                    "description": "数据范围：1全部 3本组织 4本组织及以下 5仅本人",
                     "type": "integer",
-                    "example": 2
+                    "example": 5
                 },
                 "remark": {
                     "description": "备注",
@@ -5197,6 +6109,9 @@ const docTemplate = `{
                 },
                 "nickName": {
                     "type": "string"
+                },
+                "orgId": {
+                    "type": "integer"
                 },
                 "password": {
                     "type": "string",
@@ -5349,6 +6264,80 @@ const docTemplate = `{
                 "pageSize": {
                     "description": "PageSize 每页数量",
                     "type": "integer"
+                }
+            }
+        },
+        "request.PageDictRequest": {
+            "type": "object",
+            "properties": {
+                "dictLabel": {
+                    "description": "字典标签（模糊查询）",
+                    "type": "string"
+                },
+                "dictType": {
+                    "description": "字典类型",
+                    "type": "string"
+                },
+                "isAsc": {
+                    "description": "IsAsc 排序方向，asc或desc，支持多个，逗号分隔，如: \"asc,desc\"",
+                    "type": "string"
+                },
+                "orderByColumn": {
+                    "description": "OrderByColumn 排序列，支持多列排序，逗号分隔，如: \"id,createTime\"",
+                    "type": "string"
+                },
+                "pageNum": {
+                    "description": "PageNum 当前页码，从1开始",
+                    "type": "integer"
+                },
+                "pageSize": {
+                    "description": "PageSize 每页数量",
+                    "type": "integer"
+                },
+                "status": {
+                    "description": "状态：0正常 1停用 -1全部",
+                    "type": "integer"
+                }
+            }
+        },
+        "request.PageLoginLogRequest": {
+            "type": "object",
+            "properties": {
+                "endTime": {
+                    "description": "结束时间（可选）",
+                    "type": "string"
+                },
+                "ipaddr": {
+                    "description": "登录IP（可选,模糊查询）",
+                    "type": "string"
+                },
+                "isAsc": {
+                    "description": "IsAsc 排序方向，asc或desc，支持多个，逗号分隔，如: \"asc,desc\"",
+                    "type": "string"
+                },
+                "orderByColumn": {
+                    "description": "OrderByColumn 排序列，支持多列排序，逗号分隔，如: \"id,createTime\"",
+                    "type": "string"
+                },
+                "pageNum": {
+                    "description": "PageNum 当前页码，从1开始",
+                    "type": "integer"
+                },
+                "pageSize": {
+                    "description": "PageSize 每页数量",
+                    "type": "integer"
+                },
+                "startTime": {
+                    "description": "开始时间（可选）",
+                    "type": "string"
+                },
+                "status": {
+                    "description": "登录状态（可选,nil表示全部,0成功 1失败）",
+                    "type": "integer"
+                },
+                "userName": {
+                    "description": "用户名（可选,模糊查询）",
+                    "type": "string"
                 }
             }
         },
@@ -5791,7 +6780,7 @@ const docTemplate = `{
                 "dataScope": {
                     "description": "数据范围",
                     "type": "integer",
-                    "example": 2
+                    "example": 5
                 },
                 "remark": {
                     "description": "备注",
@@ -5831,6 +6820,10 @@ const docTemplate = `{
                 },
                 "nickName": {
                     "type": "string"
+                },
+                "orgId": {
+                    "description": "省略保留原组织，0 解除归属。",
+                    "type": "integer"
                 },
                 "phonenumber": {
                     "type": "string"
@@ -6193,6 +7186,44 @@ const docTemplate = `{
                     "description": "新的刷新令牌（轮换）",
                     "type": "string",
                     "example": "bmV3IHJlZnJlc2ggdG9rZW4="
+                }
+            }
+        },
+        "response.XcxUserInfo": {
+            "type": "object",
+            "properties": {
+                "headPortrait": {
+                    "type": "string"
+                },
+                "nickName": {
+                    "type": "string"
+                },
+                "openId": {
+                    "type": "string"
+                },
+                "orgId": {
+                    "type": "integer"
+                },
+                "phonenumber": {
+                    "type": "string"
+                },
+                "roleKey": {
+                    "type": "string"
+                },
+                "roleName": {
+                    "type": "string"
+                },
+                "sex": {
+                    "type": "string"
+                },
+                "unionId": {
+                    "type": "string"
+                },
+                "userId": {
+                    "type": "integer"
+                },
+                "userName": {
+                    "type": "string"
                 }
             }
         }

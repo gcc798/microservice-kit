@@ -3,6 +3,7 @@ package middleware
 import (
 	"context"
 
+	iamv1 "github.com/gcc798/microservice-kit/internal/api/iam/v1"
 	"github.com/gcc798/microservice-kit/internal/httpresponse"
 	"github.com/labstack/echo/v5"
 )
@@ -23,7 +24,8 @@ func Permission(permissionService PermissionChecker, resource, action string) ec
 			}
 			allowed, err := permissionService.CheckPermission(c.Request().Context(), userID, resource, action)
 			if err != nil {
-				response.InternalServerError(c, "权限检查失败: "+err.Error())
+				code, msg := iamv1.HTTPError(err)
+				response.FailCode(c, code, msg)
 				return nil
 			}
 			if !allowed {

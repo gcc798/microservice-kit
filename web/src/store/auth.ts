@@ -110,6 +110,10 @@ export const useAuthStore = create<AuthState>()(
           refreshToken,
           clientId: DEFAULT_CLIENT_ID,
         });
+        // 刷新期间可能已经登出或切换账号，旧响应不能覆盖新的会话。
+        if (get().refreshToken !== refreshToken) {
+          throw new Error('登录状态已变化');
+        }
         const data = normalizeAuthLoginData(rawData);
 
         if (!data.accessToken || !data.refreshToken) {

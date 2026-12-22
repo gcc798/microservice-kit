@@ -6,12 +6,12 @@ import type { CommonResp } from '@/types/api';
 import { useAuthStore } from '@/store/auth';
 
 const jsonBig = JSONbig({ storeAsString: true });
-const authWhiteList = ['/login', '/auth/refresh', '/captcha'];
+const authWhiteList = ['/login', '/logout', '/auth/refresh'];
 
 let refreshPromise: Promise<void> | null = null;
 
 function shouldSkipRefresh(url?: string) {
-  return authWhiteList.some((item) => url?.includes(item));
+  return !url || authWhiteList.includes(url) || url.startsWith('/captcha/');
 }
 
 function redirectToLogin() {
@@ -54,6 +54,36 @@ service.interceptors.request.use((config) => {
   return config;
 });
 
+// HTTP 401 和业务 401 共用一次刷新。只有确定凭证失效时才清空登录态。
+async function retryUnauthorized(config: AxiosRequestConfig & { retried?: boolean }) {
+  const session = useAuthStore.getState();
+  if (config.retried || !session.refreshToken) {
+    session.clearAuthState();
+    redirectToLogin();
+    throw new Error('登录已失效');
+  }
+
+  if (!refreshPromise) {
+    refreshPromise = session.refreshAccessToken().finally(() => {
+      refreshPromise = null;
+    });
+  }
+
+  try {
+    await refreshPromise;
+  } catch (error) {
+    const code = axios.isAxiosError(error) ? error.response?.status : (error as { code?: number })?.code;
+    if (code === 401 && session.refreshToken === useAuthStore.getState().refreshToken) {
+      session.clearAuthState();
+      redirectToLogin();
+    }
+    throw error;
+  }
+
+  const retry = { ...config, retried: true };
+  return service.request(retry);
+}
+
 service.interceptors.response.use(
   async (response) => {
     if (
@@ -69,52 +99,14 @@ service.interceptors.response.use(
       return response.data;
     }
 
-    // sys-api 的绝大多数接口都返回 CommonResp，这里统一拆掉外层 data，
+    // 业务接口统一返回 CommonResp，这里统一拆掉外层 data，
     // 让页面和 API 模块直接面对真正的业务数据结构。
     if (payload.code === 200) {
       return payload.data;
     }
 
-    // 401 刷新逻辑集中在请求层，页面只关心“当前调用是否成功”。
-    // 这样可以避免每个页面都重复写 token 续期与跳转逻辑。
     if (payload.code === 401 && !shouldSkipRefresh(response.config.url)) {
-      const authStore = useAuthStore.getState();
-
-      if (!authStore.refreshToken) {
-        authStore.clearAuthState();
-        message.error(payload.msg || '登录已过期，请重新登录');
-        redirectToLogin();
-        return Promise.reject(new Error(payload.msg || '登录已过期'));
-      }
-
-      // 并发请求只允许共享一个 refresh Promise，避免多个 401 同时触发多次刷新。
-      if (!refreshPromise) {
-        refreshPromise = authStore
-          .refreshAccessToken()
-          .finally(() => {
-            refreshPromise = null;
-          });
-      }
-
-      try {
-        await refreshPromise;
-
-        // 刷新成功后使用新的 accessToken 重放原始请求。
-        const retryConfig = {
-          ...response.config,
-          headers: {
-            ...response.config.headers,
-            Authorization: `Bearer ${useAuthStore.getState().accessToken}`,
-          },
-        };
-
-        return service.request(retryConfig);
-      } catch (error) {
-        authStore.clearAuthState();
-        message.error(payload.msg || '登录已过期，请重新登录');
-        redirectToLogin();
-        return Promise.reject(error);
-      }
+      return retryUnauthorized(response.config);
     }
 
     message.error(payload.msg || '请求失败');
@@ -126,8 +118,7 @@ service.interceptors.response.use(
   (error) => {
     // 这里处理真正的网络错误或 HTTP 层异常，和上面的业务 code 分支互补。
     if (error.response?.status === 401 && !shouldSkipRefresh(error.config?.url)) {
-      useAuthStore.getState().clearAuthState();
-      redirectToLogin();
+      return retryUnauthorized(error.config);
     }
 
     if (error.response?.data?.msg) {

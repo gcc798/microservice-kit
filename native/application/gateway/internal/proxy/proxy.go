@@ -3,7 +3,9 @@ package proxy
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"net"
 	"net/http"
 	"net/http/httputil"
 	"net/url"
@@ -71,7 +73,8 @@ func (g *gateway) ServeHTTP(writer http.ResponseWriter, request *http.Request) {
 		}
 		claims, err := g.security.ValidateAccessToken(request.Context(), token)
 		if err != nil {
-			writeError(writer, http.StatusUnauthorized, "未登录或登录已失效")
+			code, msg := iamv1.HTTPError(err)
+			writeError(writer, code, msg)
 			return
 		}
 		request.Header.Set("X-Microservice-Kit-User-ID", strconv.FormatInt(claims.UserId, 10))
@@ -88,7 +91,12 @@ func (g *gateway) ServeHTTP(writer http.ResponseWriter, request *http.Request) {
 	}
 	proxy := httputil.NewSingleHostReverseProxy(targetURL)
 	proxy.Transport = otelhttp.NewTransport(http.DefaultTransport)
-	proxy.ErrorHandler = func(w http.ResponseWriter, _ *http.Request, _ error) {
+	proxy.ErrorHandler = func(w http.ResponseWriter, _ *http.Request, err error) {
+		var timeout net.Error
+		if errors.Is(err, context.DeadlineExceeded) || (errors.As(err, &timeout) && timeout.Timeout()) {
+			writeError(w, http.StatusGatewayTimeout, "服务响应超时")
+			return
+		}
 		writeError(w, http.StatusBadGateway, "服务调用失败")
 	}
 	proxy.ServeHTTP(writer, request)

@@ -71,7 +71,8 @@ func (c *loginLogController) CreateLoginLog(ctx *echo.Context) {
 //	@Success		200		{object}	response.Response				"更新成功"
 //	@Failure		400		{object}	response.Response				"请求参数错误"
 //	@Failure		500		{object}	response.Response				"服务器内部错误"
-//	@Router			/api/v1/loginLog [put]
+//	@Param id path int true "记录 ID"
+//	@Router			/api/v1/loginLog/{id} [put]
 //	@Security		Bearer
 func (c *loginLogController) UpdateLoginLog(ctx *echo.Context) {
 	var req request.UpdateLoginLogRequest
@@ -182,19 +183,11 @@ func (c *loginLogController) GetLoginLogById(ctx *echo.Context) {
 //	@Tags			登录日志
 //	@Accept			json
 //	@Produce		json
-//	@Param			pageNum			query		int					true	"页码"	minimum(1)
-//	@Param			pageSize		query		int					true	"每页数量"	minimum(1)
-//	@Param			orderByColumn	query		string				false	"排序列"	example("loginTime")
-//	@Param			isAsc			query		string				false	"排序方向"	Enums(asc,desc)	example("desc")
-//	@Param			userName		query		string				false	"用户名（模糊查询）"
-//	@Param			ipaddr			query		string				false	"登录IP（模糊查询）"
-//	@Param			status			query		int					false	"登录状态：0成功 1失败，不传或null表示全部"	Enums(0,1)
-//	@Param			startTime		query		string				false	"开始时间"				example("2024-01-01 00:00:00")
-//	@Param			endTime			query		string				false	"结束时间"				example("2024-12-31 23:59:59")
+//	@Param request body request.PageLoginLogRequest true "分页条件"
 //	@Success		200				{object}	response.Response	"查询成功"
 //	@Failure		400				{object}	response.Response	"请求参数错误"
 //	@Failure		500				{object}	response.Response	"服务器内部错误"
-//	@Router			/api/v1/system/loginLog/page [post]
+//	@Router			/api/v1/loginLog/page [post]
 //	@Security		Bearer
 func (c *loginLogController) PageLoginLog(ctx *echo.Context) {
 	var req request.PageLoginLogRequest

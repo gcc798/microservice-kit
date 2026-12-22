@@ -6,7 +6,6 @@ import (
 	iam "github.com/gcc798/microservice-kit/application/iam/internal/domain"
 	"github.com/gcc798/microservice-kit/application/iam/internal/response"
 	"github.com/gcc798/microservice-kit/internal/platform/captcha"
-
 	"github.com/labstack/echo/v5"
 )
 
@@ -73,6 +72,13 @@ func (c *CaptchaController) SendSMSCaptcha(ctx *echo.Context) {
 }
 
 // ResourceSMSCode 执行业务逻辑。
+//
+//	@Summary 发送短信验证码
+//	@Tags 验证码
+//	@Produce json
+//	@Param phonenumber query string true "手机号"
+//	@Success 200 {object} response.Response
+//	@Router /resource/sms/code [get]
 func (c *CaptchaController) ResourceSMSCode(ctx *echo.Context) {
 	phonenumber := ctx.QueryParam("phonenumber")
 	if phonenumber == "" {
@@ -126,7 +132,7 @@ func (c *CaptchaController) SendEmailCaptcha(ctx *echo.Context) {
 // @Tags 验证码
 // @Produce json
 // @Success 200 {object} response.Response{data=[]string}
-// @Router /captcha/types [get]
+// @Router /captcha/enabled-types [get]
 func (c *CaptchaController) GetEnabledTypes(ctx *echo.Context) {
 	types, err := c.captchaService.GetEnabledTypes(ctx.Request().Context())
 	if err != nil {

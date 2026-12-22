@@ -30,10 +30,10 @@ func newDomain(cfg *serviceconfig.Config, iamInfra *iamResources, pool *sharedtr
 	wechat := modules.NewWeChatModule()
 	captchaModule := modules.NewCaptchaModule(sms, email)
 	captchaService := iam.NewCaptchaService(captchaModule)
-	tokens := iam.NewTokenManager(iamInfra.JWT, iamInfra.Redis, log)
+	tokens := iam.NewTokenManager(iamInfra.JWT, iamInfra.Redis, iamInfra.DB, cfg.Auth.AllowConcurrent)
 	security := iam.NewAuthzAPI(tokens, iam.NewPermissionService(iamInfra.DB, log))
 	auth := iam.NewAuthService(
-		iamInfra.DB, iamInfra.Redis, cfg.Auth.AllowConcurrent, log,
+		iamInfra.DB, iamInfra.Redis, log,
 		iam.NewClientService(iamInfra.DB, iamInfra.Redis, log), tokens,
 		captchaService, wechat, sysv1.NewRemote(pool),
 	)

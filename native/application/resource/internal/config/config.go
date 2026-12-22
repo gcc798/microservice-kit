@@ -17,9 +17,10 @@ type Workers struct {
 }
 
 type ExpiredAttachmentCleanup struct {
-	Enabled        bool   `mapstructure:"enabled"`
-	Cron           string `mapstructure:"cron"`
-	LockTTLMinutes int    `mapstructure:"lockTTLMinutes"`
+	TemporaryTTLHours int    `mapstructure:"temporaryTTLHours"` // 未绑定附件的保留小时数。
+	Enabled           bool   `mapstructure:"enabled"`
+	Cron              string `mapstructure:"cron"`
+	LockTTLMinutes    int    `mapstructure:"lockTTLMinutes"`
 }
 
 type Config struct {
@@ -71,6 +72,9 @@ func Load(configDir string) (*Config, *viper.Viper, error) {
 }
 
 func validateCleanup(cfg ExpiredAttachmentCleanup) error {
+	if cfg.TemporaryTTLHours <= 0 || cfg.TemporaryTTLHours > int((1<<63-1)/time.Hour) {
+		return fmt.Errorf("workers.expiredAttachmentCleanup.temporaryTTLHours must be a positive duration")
+	}
 	if !cfg.Enabled {
 		return nil
 	}

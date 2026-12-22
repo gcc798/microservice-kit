@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"github.com/gcc798/microservice-kit/application/iam/internal/domain/model"
+	"github.com/gcc798/microservice-kit/internal/constants"
 	"github.com/gcc798/microservice-kit/internal/logger"
 	"github.com/gcc798/microservice-kit/internal/utils/pagination"
 	"go.uber.org/zap"
@@ -33,22 +34,22 @@ type RoleService interface {
 	Page(ctx context.Context, pageNum, pageSize int, roleName string, status int32) (*pagination.Page[model.Role], error)
 
 	// AssignRoleToUser 为用户分配角色
-	AssignRoleToUser(ctx context.Context, userId, roleId int64) error
+	AssignRoleToUser(ctx context.Context, actorID int64, userId, roleId int64) error
 
 	// RemoveRoleFromUser 移除用户的角色
-	RemoveRoleFromUser(ctx context.Context, userId, roleId int64) error
+	RemoveRoleFromUser(ctx context.Context, actorID int64, userId, roleId int64) error
 
 	// GetUserRoles 获取用户的所有角色
-	GetUserRoles(ctx context.Context, userId int64) ([]model.Role, error)
+	GetUserRoles(ctx context.Context, actorID int64, userId int64) ([]model.Role, error)
 
 	// GetRoleUsers 获取拥有该角色的用户
-	GetRoleUsers(ctx context.Context, roleId int64) ([]model.User, error)
+	GetRoleUsers(ctx context.Context, actorID, roleId int64) ([]model.User, error)
 
 	// AssignUsersToRole 批量为角色添加用户
 	AssignUsersToRole(ctx context.Context, roleId int64, userIds []int64, operatorId int64) error
 
 	// RemoveUsersFromRole 批量移除角色下的用户
-	RemoveUsersFromRole(ctx context.Context, roleId int64, userIds []int64) error
+	RemoveUsersFromRole(ctx context.Context, actorID int64, roleId int64, userIds []int64) error
 
 	// AssignMenusToRole 为角色分配菜单权限
 	AssignMenusToRole(ctx context.Context, roleId int64, menuIds []int64) error
@@ -72,6 +73,13 @@ func NewRoleService(db *gorm.DB, logger logger.Logger) RoleService {
 
 // Create 创建角色
 func (s *roleService) Create(ctx context.Context, role *model.Role) error {
+	if !validDataScope(role.DataScope) {
+		return errors.New("不支持的用户数据范围")
+	}
+
+	if role.DataScope == 0 {
+		role.DataScope = constants.DataScopeSelf
+	}
 	// 检查角色标识是否已存在
 	count, err := gorm.G[model.Role](s.db).Where("role_key = ?", role.RoleKey).Count(ctx, "id")
 	if err != nil {
@@ -94,6 +102,10 @@ func (s *roleService) Create(ctx context.Context, role *model.Role) error {
 
 // Update 更新角色
 func (s *roleService) Update(ctx context.Context, role *model.Role) error {
+	if !validDataScope(role.DataScope) {
+		return errors.New("不支持的用户数据范围")
+	}
+
 	// 检查角色是否存在
 	existingRole, err := gorm.G[model.Role](s.db).Where("id = ?", role.ID).First(ctx)
 	if err != nil {
@@ -105,10 +117,13 @@ func (s *roleService) Update(ctx context.Context, role *model.Role) error {
 	}
 
 	// 系统内置角色不允许修改角色标识
-	if existingRole.IsSystem && existingRole.RoleKey != role.RoleKey {
+	if existingRole.IsSystem && role.RoleKey != "" && existingRole.RoleKey != role.RoleKey {
 		return fmt.Errorf("系统内置角色不允许修改角色标识")
 	}
 
+	if role.DataScope == 0 {
+		role.DataScope = existingRole.DataScope
+	}
 	// 更新角色
 	updates := map[string]any{
 		"role_name":  role.RoleName,
@@ -231,17 +246,12 @@ func (s *roleService) Page(ctx context.Context, pageNum, pageSize int, roleName 
 }
 
 // AssignRoleToUser 为用户分配角色
-func (s *roleService) AssignRoleToUser(ctx context.Context, userId, roleId int64) error {
+func (s *roleService) AssignRoleToUser(ctx context.Context, actorID int64, userId, roleId int64) error {
 	// 使用事务确保数据一致性
-	return s.db.Transaction(func(tx *gorm.DB) error {
-		// 1. 检查用户是否存在
-		if _, err := gorm.G[model.User](tx).Where("id = ?", userId).First(ctx); err != nil {
-			if errors.Is(err, gorm.ErrRecordNotFound) {
-				return fmt.Errorf("用户不存在")
-			}
-			return fmt.Errorf("查询用户失败: %w", err)
+	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := lockVisibleUsers(tx, actorID, []int64{userId}); err != nil {
+			return err
 		}
-
 		// 2. 检查角色是否存在
 		role, err := gorm.G[model.Role](tx).Where("id = ?", roleId).First(ctx)
 		if err != nil {
@@ -282,9 +292,12 @@ func (s *roleService) AssignRoleToUser(ctx context.Context, userId, roleId int64
 }
 
 // RemoveRoleFromUser 移除用户的角色
-func (s *roleService) RemoveRoleFromUser(ctx context.Context, userId, roleId int64) error {
+func (s *roleService) RemoveRoleFromUser(ctx context.Context, actorID int64, userId, roleId int64) error {
 	// 使用事务确保数据一致性
-	return s.db.Transaction(func(tx *gorm.DB) error {
+	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := lockVisibleUsers(tx, actorID, []int64{userId}); err != nil {
+			return err
+		}
 		// 1. 检查角色是否存在
 		role, err := gorm.G[model.Role](tx).Where("id = ?", roleId).First(ctx)
 		if err != nil {
@@ -316,10 +329,10 @@ func (s *roleService) RemoveRoleFromUser(ctx context.Context, userId, roleId int
 }
 
 // GetUserRoles 获取用户的所有角色
-func (s *roleService) GetUserRoles(ctx context.Context, userId int64) ([]model.Role, error) {
+func (s *roleService) GetUserRoles(ctx context.Context, actorID int64, userId int64) ([]model.Role, error) {
 	var roles []model.Role
 
-	err := s.db.Table("s_role r").
+	err := s.db.WithContext(ctx).Table("s_role r").Where("ur.user_id IN (?)", scopedUsers(s.db.WithContext(ctx), actorID).Select("id")).
 		Joins("INNER JOIN m_user_role ur ON r.id = ur.role_id").
 		Where("ur.user_id = ? AND r.status = 0", userId).
 		Order("r.sort ASC").
@@ -334,7 +347,7 @@ func (s *roleService) GetUserRoles(ctx context.Context, userId int64) ([]model.R
 }
 
 // GetRoleUsers 获取拥有该角色的用户
-func (s *roleService) GetRoleUsers(ctx context.Context, roleId int64) ([]model.User, error) {
+func (s *roleService) GetRoleUsers(ctx context.Context, actorID, roleId int64) ([]model.User, error) {
 	if _, err := gorm.G[model.Role](s.db).Where("id = ?", roleId).First(ctx); err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, fmt.Errorf("角色不存在")
@@ -343,10 +356,10 @@ func (s *roleService) GetRoleUsers(ctx context.Context, roleId int64) ([]model.U
 	}
 
 	var users []model.User
-	err := s.db.Table("s_user u").
-		Joins("INNER JOIN m_user_role ur ON u.id = ur.user_id").
+	err := scopedUsers(s.db.WithContext(ctx), actorID).
+		Joins("INNER JOIN m_user_role ur ON s_user.id = ur.user_id").
 		Where("ur.role_id = ?", roleId).
-		Order("u.created_time DESC").
+		Order("s_user.created_time DESC").
 		Find(&users).Error
 	if err != nil {
 		s.logger.Error("查询角色用户失败", zap.Error(err))
@@ -371,17 +384,10 @@ func (s *roleService) AssignUsersToRole(ctx context.Context, roleId int64, userI
 		return fmt.Errorf("查询角色失败: %w", err)
 	}
 
-	var existingUsers []model.User
-	if err := s.db.WithContext(ctx).
-		Where("id IN ?", userIds).
-		Find(&existingUsers).Error; err != nil {
-		return fmt.Errorf("查询用户失败: %w", err)
-	}
-	if len(existingUsers) != len(userIds) {
-		return fmt.Errorf("部分用户不存在")
-	}
-
-	return s.db.Transaction(func(tx *gorm.DB) error {
+	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := lockVisibleUsers(tx, operatorId, userIds); err != nil {
+			return err
+		}
 		var rows []model.MUserRole
 		if err := tx.WithContext(ctx).
 			Where("role_id = ? AND user_id IN ?", roleId, userIds).
@@ -424,7 +430,7 @@ func (s *roleService) AssignUsersToRole(ctx context.Context, roleId int64, userI
 }
 
 // RemoveUsersFromRole 批量移除角色下的用户
-func (s *roleService) RemoveUsersFromRole(ctx context.Context, roleId int64, userIds []int64) error {
+func (s *roleService) RemoveUsersFromRole(ctx context.Context, actorID int64, roleId int64, userIds []int64) error {
 	userIds = uniqueInt64(userIds)
 	if len(userIds) == 0 {
 		return nil
@@ -438,7 +444,10 @@ func (s *roleService) RemoveUsersFromRole(ctx context.Context, roleId int64, use
 		return fmt.Errorf("查询角色失败: %w", err)
 	}
 
-	return s.db.Transaction(func(tx *gorm.DB) error {
+	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := lockVisibleUsers(tx, actorID, userIds); err != nil {
+			return err
+		}
 		if err := tx.WithContext(ctx).
 			Where("role_id = ? AND user_id IN ?", roleId, userIds).
 			Delete(&model.MUserRole{}).Error; err != nil {
@@ -455,22 +464,24 @@ func (s *roleService) RemoveUsersFromRole(ctx context.Context, roleId int64, use
 
 // AssignMenusToRole 为角色分配菜单权限
 func (s *roleService) AssignMenusToRole(ctx context.Context, roleId int64, menuIds []int64) error {
-	// 检查角色是否存在
-	_, err := gorm.G[model.Role](s.db).Where("id = ?", roleId).First(ctx)
-	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return fmt.Errorf("角色不存在")
-		}
-		return fmt.Errorf("查询角色失败: %w", err)
-	}
 	menuIds = uniqueInt64(menuIds)
-	permissionIDs, err := s.menuAPIPermissionIDs(ctx, menuIds)
-	if err != nil {
-		return err
-	}
-
-	// 开启事务
-	if err := s.db.Transaction(func(tx *gorm.DB) error {
+	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		// 菜单映射变更和角色授权共用写锁，避免并发全量替换时混入旧授权。
+		if err := lockMenuGrants(tx); err != nil {
+			return err
+		}
+		if err := tx.First(&model.Role{}, roleId).Error; err != nil {
+			return fmt.Errorf("查询角色失败: %w", err)
+		}
+		var count int64
+		if len(menuIds) > 0 {
+			if err := tx.Model(&model.Menu{}).Where("id IN ?", menuIds).Count(&count).Error; err != nil {
+				return fmt.Errorf("校验菜单失败: %w", err)
+			}
+			if count != int64(len(menuIds)) {
+				return errors.New("菜单不存在")
+			}
+		}
 		// 删除旧的菜单权限
 		if err := tx.WithContext(ctx).Where("role_id = ?", roleId).Delete(&model.MRoleMenu{}).Error; err != nil {
 			return fmt.Errorf("删除旧菜单权限失败: %w", err)
@@ -490,40 +501,28 @@ func (s *roleService) AssignMenusToRole(ctx context.Context, roleId int64, menuI
 			}
 		}
 
-		if err := s.replaceDerivedAPIPermissions(ctx, tx, roleId, permissionIDs); err != nil {
-			return err
-		}
+		return rebuildRoleGrants(tx, roleId)
+	})
+}
 
-		s.logger.Info("为角色分配菜单权限成功",
-			zap.Int64("roleId", roleId),
-			zap.Int("menuCount", len(menuIds)))
-
-		return nil
-	}); err != nil {
-		return err
+// lockMenuGrants 串行化低频的菜单授权写操作，普通鉴权查询不受阻塞。
+func lockMenuGrants(tx *gorm.DB) error {
+	if err := tx.Exec("LOCK TABLE m_role_menu IN SHARE ROW EXCLUSIVE MODE").Error; err != nil {
+		return fmt.Errorf("锁定菜单授权失败: %w", err)
 	}
-
 	return nil
 }
 
-func (s *roleService) menuAPIPermissionIDs(ctx context.Context, menuIds []int64) ([]int64, error) {
-	if len(menuIds) == 0 {
-		return nil, nil
+// rebuildRoleGrants 在同一事务内按角色全部菜单重建派生权限，保留手工授权与其他菜单的共同授权。
+func rebuildRoleGrants(tx *gorm.DB, roleId int64) error {
+	var permissionIDs []int64
+	if err := tx.Table("m_role_menu rm").Distinct("mp.permission_id").
+		Joins("JOIN m_menu_api_permission mp ON mp.menu_id=rm.menu_id").
+		Joins("JOIN s_api_permission p ON p.id=mp.permission_id").
+		Where("rm.role_id=?", roleId).Pluck("mp.permission_id", &permissionIDs).Error; err != nil {
+		return fmt.Errorf("查询菜单关联 API 权限失败: %w", err)
 	}
-	var ids []int64
-	if err := s.db.WithContext(ctx).
-		Table("m_menu_api_permission map").
-		Distinct("map.permission_id").
-		Joins("JOIN s_api_permission p ON p.id = map.permission_id AND p.status = 0").
-		Where("map.menu_id IN ?", menuIds).
-		Pluck("map.permission_id", &ids).Error; err != nil {
-		return nil, fmt.Errorf("查询菜单关联 API 权限失败: %w", err)
-	}
-	return ids, nil
-}
-
-func (s *roleService) replaceDerivedAPIPermissions(ctx context.Context, tx *gorm.DB, roleId int64, permissionIDs []int64) error {
-	if err := tx.WithContext(ctx).
+	if err := tx.
 		Where("role_id = ? AND source = ?", roleId, model.PermissionSourceDerived).
 		Delete(&model.MRoleApiPermission{}).Error; err != nil {
 		return fmt.Errorf("删除旧菜单派生 API 权限失败: %w", err)
@@ -533,7 +532,7 @@ func (s *roleService) replaceDerivedAPIPermissions(ctx context.Context, tx *gorm
 		rows = append(rows, model.MRoleApiPermission{RoleId: roleId, PermissionId: permissionID, Source: model.PermissionSourceDerived})
 	}
 	if len(rows) > 0 {
-		if err := tx.WithContext(ctx).Create(&rows).Error; err != nil {
+		if err := tx.Create(&rows).Error; err != nil {
 			return fmt.Errorf("保存菜单派生 API 权限失败: %w", err)
 		}
 	}

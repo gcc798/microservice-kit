@@ -53,6 +53,16 @@ func NewOrgService(db *gorm.DB, logger logging.Logger) OrgService {
 
 // Create 创建组织，返回组织ID
 func (s *orgService) Create(ctx context.Context, req *CreateOrgRequest) (int64, error) {
+	var id int64
+	err := s.writeTree(ctx, func(service *orgService) error {
+		var err error
+		id, err = service.create(req)
+		return err
+	})
+	return id, err
+}
+
+func (s *orgService) create(req *CreateOrgRequest) (int64, error) {
 	// 检查组织编码唯一性
 	exists, err := (&model.Org{}).CheckOrgCodeExists(s.db, req.OrgCode)
 	if err != nil {
@@ -91,9 +101,6 @@ func (s *orgService) Create(ctx context.Context, req *CreateOrgRequest) (int64, 
 	}
 
 	// 设置默认值
-	if org.Status == 0 {
-		org.Status = 0 // StatusNormal
-	}
 	if org.OrgType == "" {
 		org.OrgType = "company"
 	}
@@ -110,6 +117,10 @@ func (s *orgService) Create(ctx context.Context, req *CreateOrgRequest) (int64, 
 
 // Update 更新组织
 func (s *orgService) Update(ctx context.Context, req *UpdateOrgRequest) error {
+	return s.writeTree(ctx, func(service *orgService) error { return service.update(req) })
+}
+
+func (s *orgService) update(req *UpdateOrgRequest) error {
 	if req.OrgId == 0 {
 		return errors.New("组织ID不能为空")
 	}
@@ -136,34 +147,25 @@ func (s *orgService) Update(ctx context.Context, req *UpdateOrgRequest) error {
 		}
 	}
 
-	// 检查是否修改了父组织
-	if req.ParentId != existingOrg.ParentId {
-		// 不能将组织设置为自己的子组织
-		if req.ParentId == req.OrgId {
-			return errors.New("不能将组织设置为自己的子组织")
-		}
-
-		// 重新构建祖级列表
-		ancestors, err := (&model.Org{}).BuildAncestors(s.db, req.ParentId)
+	// 使用完整路径段防止把 1 误判为 12，移动时在同一事务中替换全部后代的祖先前缀。
+	if req.ParentId != nil && *req.ParentId != existingOrg.ParentId {
+		parent := *req.ParentId
+		ancestors, err := existingOrg.BuildAncestors(s.db, parent)
 		if err != nil {
-			if errors.Is(err, gorm.ErrRecordNotFound) {
-				return errors.New("父组织不存在")
-			}
-			s.logger.Error("构建祖级列表失败", zap.Error(err))
-			return fmt.Errorf("构建祖级列表失败: %w", err)
+			return fmt.Errorf("读取父组织失败: %w", err)
 		}
-
-		// 检查父组织的祖级列表中是否包含当前组织（避免循环引用）
-		if strings.Contains(ancestors, strconv.FormatInt(req.OrgId, 10)) {
-			return errors.New("不能将组织移动到其子组织下")
+		id := strconv.FormatInt(req.OrgId, 10)
+		if strings.Contains(","+ancestors+",", ","+id+",") {
+			return errors.New("不能将组织移到本组织或子组织下")
 		}
-
+		oldPrefix := existingOrg.Ancestors + "," + id
+		newPrefix := ancestors + "," + id
+		if err := s.db.Model(&model.Org{}).Where("ancestors = ? OR ancestors LIKE ?", oldPrefix, oldPrefix+",%").
+			Update("ancestors", gorm.Expr("? || substr(ancestors, ?)", newPrefix, len(oldPrefix)+1)).Error; err != nil {
+			return fmt.Errorf("更新下级组织路径失败: %w", err)
+		}
+		existingOrg.ParentId = parent
 		existingOrg.Ancestors = ancestors
-	}
-
-	// 更新字段
-	if req.ParentId != 0 {
-		existingOrg.ParentId = req.ParentId
 	}
 	if req.OrgName != "" {
 		existingOrg.OrgName = req.OrgName
@@ -177,8 +179,8 @@ func (s *orgService) Update(ctx context.Context, req *UpdateOrgRequest) error {
 	existingOrg.Leader = req.Leader
 	existingOrg.Phone = req.Phone
 	existingOrg.Email = req.Email
-	if req.Status != 0 {
-		existingOrg.Status = req.Status
+	if req.Status != nil {
+		existingOrg.Status = *req.Status
 	}
 	existingOrg.Sort = req.Sort
 	existingOrg.Remark = req.Remark
@@ -196,6 +198,10 @@ func (s *orgService) Update(ctx context.Context, req *UpdateOrgRequest) error {
 
 // Delete 删除单个组织
 func (s *orgService) Delete(ctx context.Context, orgId int64) error {
+	return s.writeTree(ctx, func(service *orgService) error { return service.delete(orgId) })
+}
+
+func (s *orgService) delete(orgId int64) error {
 	if orgId == 0 {
 		return errors.New("组织ID不能为空")
 	}
@@ -348,4 +354,14 @@ func (s *orgService) buildOrgTree(orgs []model.Org, parentId int64) []*OrgTree {
 	}
 
 	return tree
+}
+
+// writeTree 串行化低频的组织结构修改，避免并发移动或新增产生失效路径。
+func (s *orgService) writeTree(ctx context.Context, write func(*orgService) error) error {
+	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := tx.Exec("LOCK TABLE s_org IN EXCLUSIVE MODE").Error; err != nil {
+			return fmt.Errorf("锁定组织树失败: %w", err)
+		}
+		return write(&orgService{db: tx, logger: s.logger})
+	})
 }

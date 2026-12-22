@@ -39,7 +39,7 @@ proto:
 	@protoc -I . --go_out=. --go_opt=module=github.com/gcc798/microservice-kit --go-grpc_out=. --go-grpc_opt=module=github.com/gcc798/microservice-kit api/iam/v1/iam.proto api/sys/v1/sys.proto api/resource/v1/resource.proto api/realtime/v1/realtime.proto
 
 proto-check:
-	@tmp_dir=$$(mktemp -d); \
+	@set -e; tmp_dir=$$(mktemp -d); \
 	trap 'rm -rf "$$tmp_dir"' EXIT; \
 	protoc -I . --go_out="$$tmp_dir" --go_opt=module=github.com/gcc798/microservice-kit --go-grpc_out="$$tmp_dir" --go-grpc_opt=module=github.com/gcc798/microservice-kit api/iam/v1/iam.proto api/sys/v1/sys.proto api/resource/v1/resource.proto api/realtime/v1/realtime.proto; \
 	diff -ru internal/api/iam/v1/iam.pb.go "$$tmp_dir/internal/api/iam/v1/iam.pb.go"; \
@@ -52,7 +52,7 @@ proto-check:
 	diff -ru internal/api/realtime/v1/realtime_grpc.pb.go "$$tmp_dir/internal/api/realtime/v1/realtime_grpc.pb.go"
 
 swagger-check:
-	@tmp_dir=$$(mktemp -d); \
+	@set -e; tmp_dir=$$(mktemp -d); \
 	trap 'rm -rf "$$tmp_dir"' EXIT; \
 	swag init -g main.go -d application/gateway,application/iam,application/sys,application/resource,internal/httpresponse,internal/utils -o "$$tmp_dir/openapi" --parseDependency --parseInternal >/dev/null; \
 	for file in docs.go swagger.json swagger.yaml; do diff -u internal/openapi/$$file "$$tmp_dir/openapi/$$file"; done

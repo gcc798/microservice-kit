@@ -27,7 +27,7 @@ func New(cfg *serviceconfig.Config, log logging.Logger) (*App, error) {
 	if err != nil {
 		return nil, err
 	}
-	domainDeps := newDomain(infraDeps.infra, pool, log)
+	domainDeps := newDomain(infraDeps.infra, pool, log, cfg.Workers.ExpiredAttachmentCleanup.TemporaryTTLHours)
 	workerDeps, err := newWorkers(cfg, infraDeps.infra, domainDeps, log)
 	if err != nil {
 		return nil, errors.Join(err, pool.Close(), infraDeps.close())

@@ -32,7 +32,7 @@ type ApiPermissionService interface {
 	Delete(ctx context.Context, id int64) error
 	GetRolePermissions(ctx context.Context, roleId int64) (*RolePermissionGrants, error)
 	AssignRolePermissions(ctx context.Context, roleId int64, permissionIds []int64, userId int64) error
-	GetUserPermissionIds(ctx context.Context, userId int64) ([]int64, error)
+	GetUserPermissionIds(ctx context.Context, actorID int64, userId int64) ([]int64, error)
 	AssignUserPermissions(ctx context.Context, targetUserId int64, permissionIds []int64, operatorId int64) error
 }
 
@@ -194,9 +194,9 @@ func (s *apiPermissionService) AssignRolePermissions(ctx context.Context, roleId
 	return nil
 }
 
-func (s *apiPermissionService) GetUserPermissionIds(ctx context.Context, userId int64) ([]int64, error) {
+func (s *apiPermissionService) GetUserPermissionIds(ctx context.Context, actorID int64, userId int64) ([]int64, error) {
 	var rows []model.MUserApiPermission
-	if err := s.db.WithContext(ctx).Where("user_id = ?", userId).Find(&rows).Error; err != nil {
+	if err := s.db.WithContext(ctx).Where("user_id = ? AND user_id IN (?)", userId, scopedUsers(s.db.WithContext(ctx), actorID).Select("id")).Find(&rows).Error; err != nil {
 		return nil, fmt.Errorf("查询用户 API 权限失败: %w", err)
 	}
 	ids := make([]int64, 0, len(rows))
@@ -207,17 +207,14 @@ func (s *apiPermissionService) GetUserPermissionIds(ctx context.Context, userId 
 }
 
 func (s *apiPermissionService) AssignUserPermissions(ctx context.Context, targetUserId int64, permissionIds []int64, operatorId int64) error {
-	if err := s.db.WithContext(ctx).Where("id = ?", targetUserId).First(&model.User{}).Error; err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return fmt.Errorf("用户不存在")
-		}
-		return fmt.Errorf("查询用户失败: %w", err)
-	}
 	_, normalizedIds, err := s.resolveAssignablePermissions(ctx, permissionIds)
 	if err != nil {
 		return err
 	}
 	if err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := lockVisibleUsers(tx, operatorId, []int64{targetUserId}); err != nil {
+			return err
+		}
 		if _, err := gorm.G[model.MUserApiPermission](tx).
 			Where("user_id = ? AND source = ?", targetUserId, model.PermissionSourceManual).Delete(ctx); err != nil {
 			return fmt.Errorf("删除旧用户 API 权限失败: %w", err)

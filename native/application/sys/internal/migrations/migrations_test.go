@@ -28,7 +28,7 @@ func TestUpFromEmptyDatabase(t *testing.T) {
 		}
 	}
 	var count int
-	if err := db.QueryRow(`SELECT count(*) FROM s_config`).Scan(&count); err != nil || count != 5 {
+	if err := db.QueryRow(`SELECT count(DISTINCT code) FROM s_config WHERE code IN ('integration.wechat','integration.sms','integration.email','auth.captcha')`).Scan(&count); err != nil || count != 4 {
 		t.Fatalf("runtime configs=%d err=%v", count, err)
 	}
 }

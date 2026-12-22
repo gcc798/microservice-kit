@@ -83,6 +83,7 @@ Resource 拥有附件元数据和对象存储能力。它的私有 Worker 负责
 | `storage.region` | `MS_K_STORAGE_REGION` | 对象存储区域。 |
 | `storage.bucket` | `MS_K_STORAGE_BUCKET` | 附件存储桶。 |
 | `storage.useSSL` | `MS_K_STORAGE_USE_SSL` | 是否使用 TLS。 |
+| `workers.expiredAttachmentCleanup.temporaryTTLHours` | `MS_K_WORKERS_EXPIRED_ATTACHMENT_CLEANUP_TEMPORARY_TTL_HOURS` | 未绑定附件保留小时数，必须为正数，模板为 24。绑定时改用业务过期时间。 |
 | `workers.expiredAttachmentCleanup.enabled` | `MS_K_WORKERS_EXPIRED_ATTACHMENT_CLEANUP_ENABLED` | 是否启用附件清理。 |
 | `workers.expiredAttachmentCleanup.cron` | `MS_K_WORKERS_EXPIRED_ATTACHMENT_CLEANUP_CRON` | 六段式 Cron 表达式。 |
 | `workers.expiredAttachmentCleanup.lockTTLMinutes` | `MS_K_WORKERS_EXPIRED_ATTACHMENT_CLEANUP_LOCK_TTL_MINUTES` | Redis 抢占锁有效期，必须短于 Cron 周期。 |

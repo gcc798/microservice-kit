@@ -191,7 +191,7 @@ func resetPassword(db *gorm.DB, username, password string) error {
 	if err != nil {
 		return fmt.Errorf("加密密码失败: %w", err)
 	}
-	if err := db.Model(&user{}).Where("id = ?", existing.ID).Update("password", passwordHash).Error; err != nil {
+	if err := db.Model(&user{}).Where("id = ?", existing.ID).Updates(map[string]any{"password": passwordHash, "session_version": gorm.Expr("session_version + 1")}).Error; err != nil {
 		return fmt.Errorf("更新密码失败: %w", err)
 	}
 	return nil

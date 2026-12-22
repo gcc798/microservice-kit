@@ -1,12 +1,17 @@
 package proxy
 
 import (
+	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 
 	iamv1 "github.com/gcc798/microservice-kit/internal/api/iam/v1"
+	"github.com/gcc798/microservice-kit/internal/platform/jwt"
 	"github.com/gcc798/microservice-kit/internal/registry"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 func TestSMSCodeRouteIsPublicIAM(t *testing.T) {
@@ -81,5 +86,40 @@ func TestRouteTablePrefersStaticSegment(t *testing.T) {
 	target, err := proxy.route(http.MethodGet, "/items/current/detail")
 	if err != nil || target.service != "second" {
 		t.Fatalf("target=%+v err=%v", target, err)
+	}
+}
+
+type failingIAM struct {
+	iamv1.API
+	err error
+}
+
+func (f failingIAM) ValidateAccessToken(context.Context, string) (*jwt.Claims, error) {
+	return nil, f.err
+}
+
+func TestGatewayAuthenticationErrors(t *testing.T) {
+	const path = "/api/v1/user/1"
+	table, err := buildRouteTable(map[string][]registry.ServiceInstance{"iam": {{Name: "iam", ID: "iam-1", Routes: []registry.HTTPRoute{{Method: "GET", Path: path}}}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		err  error
+		code int
+	}{
+		{status.Error(codes.Unauthenticated, "expired"), 401},
+		{status.Error(codes.PermissionDenied, "denied"), 403},
+		{errors.New("registry unavailable"), 503},
+		{context.DeadlineExceeded, 504},
+		{status.Error(codes.DeadlineExceeded, "timeout"), 504},
+	} {
+		g := New(nil, failingIAM{err: tc.err})
+		g.routes.Store(table)
+		w := httptest.NewRecorder()
+		g.ServeHTTP(w, httptest.NewRequest("GET", path, nil))
+		if w.Code != tc.code {
+			t.Errorf("%v: got %d, want %d", tc.err, w.Code, tc.code)
+		}
 	}
 }

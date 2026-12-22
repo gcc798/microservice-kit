@@ -2,25 +2,14 @@ package iam
 
 import (
 	"context"
+	"errors"
 	"testing"
 
 	"github.com/alicebob/miniredis/v2"
 	"github.com/gcc798/microservice-kit/application/iam/internal/domain/model"
-	logging "github.com/gcc798/microservice-kit/internal/logger"
 	jwtservice "github.com/gcc798/microservice-kit/internal/platform/jwt"
 	"github.com/redis/go-redis/v9"
-	"go.uber.org/zap"
 )
-
-type tokenTestLogger struct{}
-
-func (tokenTestLogger) Get() *zap.Logger                   { return zap.NewNop() }
-func (tokenTestLogger) Debug(string, ...zap.Field)         {}
-func (tokenTestLogger) Info(string, ...zap.Field)          {}
-func (tokenTestLogger) Warn(string, ...zap.Field)          {}
-func (tokenTestLogger) Error(string, ...zap.Field)         {}
-func (tokenTestLogger) Fatal(string, ...zap.Field)         {}
-func (l tokenTestLogger) With(...zap.Field) logging.Logger { return l }
 
 func TestTokenManagerLifecycle(t *testing.T) {
 	t.Parallel()
@@ -64,36 +53,40 @@ func TestTokenManagerLifecycle(t *testing.T) {
 	}
 }
 
-func TestTokenManagerRevokeUserSessions(t *testing.T) {
-	t.Parallel()
-
-	ctx := context.Background()
+func TestConcurrentSingleLogin(t *testing.T) {
 	manager, closeRedis := newTokenManagerForTest(t)
 	defer closeRedis()
-	user := &model.User{ID: 7, UserName: "parallel-user"}
-	client := &model.AuthClient{ClientId: "mobile", DeviceType: "mobile", ActiveTimeout: 1800, Timeout: 604800}
-
-	firstAccess, firstRefresh, _, _, err := manager.GenerateTokenPair(ctx, user, client)
-	if err != nil {
-		t.Fatal(err)
+	client := &model.AuthClient{ClientId: "web", ActiveTimeout: 60, Timeout: 120}
+	type result struct {
+		access, refresh string
+		err             error
 	}
-	secondAccess, secondRefresh, _, _, err := manager.GenerateTokenPair(ctx, user, client)
-	if err != nil {
-		t.Fatal(err)
+	results := make(chan result, 8)
+	for range cap(results) {
+		go func() {
+			a, r, _, _, err := manager.GenerateTokenPair(t.Context(), &model.User{ID: 42}, client)
+			results <- result{a, r, err}
+		}()
 	}
-
-	if err := manager.RevokeUserSessions(ctx, user.ID, client.ClientId); err != nil {
-		t.Fatalf("RevokeUserSessions() error = %v", err)
+	var pairs []result
+	for range cap(results) {
+		pairs = append(pairs, <-results)
 	}
-	for _, access := range []string{firstAccess, secondAccess} {
-		if _, err := manager.ValidateAccessToken(ctx, access); err == nil {
-			t.Fatal("access token remained usable after revoking all user sessions")
+	valid := 0
+	for _, pair := range pairs {
+		if pair.err != nil {
+			t.Fatal(pair.err)
+		}
+		if _, err := manager.ValidateAccessToken(t.Context(), pair.access); err == nil {
+			valid++
+			continue
+		}
+		if _, _, _, _, err := manager.RefreshAccessToken(t.Context(), pair.refresh, client); err == nil {
+			t.Fatal("被替换的会话仍可刷新")
 		}
 	}
-	for _, refresh := range []string{firstRefresh, secondRefresh} {
-		if _, _, _, _, err := manager.RefreshAccessToken(ctx, refresh, client); err == nil {
-			t.Fatal("refresh token remained usable after revoking all user sessions")
-		}
+	if valid != 1 {
+		t.Fatalf("有效会话数量=%d", valid)
 	}
 }
 
@@ -113,9 +106,55 @@ func newTokenManagerForTest(t *testing.T) (TokenManager, func()) {
 
 	server := miniredis.RunT(t)
 	client := redis.NewClient(&redis.Options{Addr: server.Addr()})
-	manager := NewTokenManager(jwtservice.New("test-secret-with-at-least-32-bytes", 3600), client, tokenTestLogger{})
+	manager := &tokenManager{jwt: jwtservice.New("test-secret-with-at-least-32-bytes", 3600), redis: client, active: func(context.Context, int64, int64) (bool, error) { return true, nil }}
 	return manager, func() {
 		_ = client.Close()
 		server.Close()
+	}
+}
+
+func TestWrongClientDoesNotConsumeRefresh(t *testing.T) {
+	manager, closeRedis := newTokenManagerForTest(t)
+	defer closeRedis()
+	client := &model.AuthClient{ClientId: "web", ActiveTimeout: 60, Timeout: 120}
+	_, refresh, _, _, err := manager.GenerateTokenPair(t.Context(), &model.User{ID: 1}, client)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wrong := *client
+	wrong.ClientId = "mobile"
+	if _, _, _, _, err = manager.RefreshAccessToken(t.Context(), refresh, &wrong); err == nil {
+		t.Fatal("错误客户端刷新成功")
+	}
+	if _, _, _, _, err = manager.RefreshAccessToken(t.Context(), refresh, client); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestRefreshIsSingleUseUnderContention(t *testing.T) {
+	manager, closeRedis := newTokenManagerForTest(t)
+	defer closeRedis()
+	client := &model.AuthClient{ClientId: "web", ActiveTimeout: 60, Timeout: 120}
+	_, refresh, _, _, err := manager.GenerateTokenPair(t.Context(), &model.User{ID: 42}, client)
+	if err != nil {
+		t.Fatal(err)
+	}
+	results := make(chan error, 8)
+	for range cap(results) {
+		go func() {
+			_, _, _, _, err := manager.RefreshAccessToken(t.Context(), refresh, client)
+			results <- err
+		}()
+	}
+	succeeded := 0
+	for range cap(results) {
+		if err := <-results; err == nil {
+			succeeded++
+		} else if !errors.Is(err, ErrInvalidSession) {
+			t.Errorf("意外刷新错误: %v", err)
+		}
+	}
+	if succeeded != 1 {
+		t.Fatalf("刷新成功次数=%d", succeeded)
 	}
 }

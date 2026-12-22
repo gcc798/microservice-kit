@@ -90,7 +90,8 @@ func New(opts Options, setup func(*httpx.Router) error) (*Server, []registry.HTT
 	srv := &http.Server{Addr: addr, Handler: e, ReadTimeout: 30 * time.Second, WriteTimeout: 30 * time.Second, MaxHeaderBytes: 1 << 20}
 	routes := make([]registry.HTTPRoute, 0, len(e.Router().Routes()))
 	for _, route := range e.Router().Routes() {
-		if route.Path == "/metrics" || route.Path == "/health" || strings.HasPrefix(route.Path, "/health/") {
+		// Echo 分组中间件会自动插入未匹配路由的占位记录，不向注册中心发布。
+		if route.Method == echo.RouteNotFound || route.Path == "/metrics" || route.Path == "/health" || strings.HasPrefix(route.Path, "/health/") {
 			continue
 		}
 		routes = append(routes, registry.HTTPRoute{Method: route.Method, Path: route.Path})

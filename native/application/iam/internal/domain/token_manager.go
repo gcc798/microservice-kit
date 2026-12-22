@@ -10,21 +10,20 @@ import (
 	"errors"
 	"fmt"
 	"strconv"
-	"time"
 
 	"github.com/gcc798/microservice-kit/application/iam/internal/domain/model"
-	logging "github.com/gcc798/microservice-kit/internal/logger"
 	"github.com/gcc798/microservice-kit/internal/platform/jwt"
 	"github.com/redis/go-redis/v9"
-	"go.uber.org/zap"
+	"gorm.io/gorm"
 )
 
 const (
 	accessTokenKeyPrefix  = "auth:access:"
 	refreshTokenKeyPrefix = "auth:refresh:"
-	sessionKeyPrefix      = "auth:session:"
-	userSessionsKeyPrefix = "auth:user-sessions:"
 )
+
+// ErrInvalidSession 表示凭证已过期、被撤销或账号不可用。
+var ErrInvalidSession = errors.New("登录已失效")
 
 // TokenManager 负责访问令牌、刷新令牌和登录会话的完整生命周期。
 type TokenManager interface {
@@ -32,16 +31,18 @@ type TokenManager interface {
 	ValidateAccessToken(ctx context.Context, token string) (*jwt.Claims, error)
 	RefreshAccessToken(ctx context.Context, refreshToken string, client *model.AuthClient) (newAccessToken, newRefreshToken string, accessExpiresIn, refreshExpiresIn int64, err error)
 	RevokeAccessToken(ctx context.Context, accessToken string) error
-	RevokeUserSessions(ctx context.Context, userID int64, clientID string) error
 }
 
 type tokenManager struct {
-	jwt    *jwt.Jwt
-	redis  *redis.Client
-	logger logging.Logger
+	jwt             *jwt.Jwt
+	redis           *redis.Client
+	allowConcurrent bool
+	active          func(context.Context, int64, int64) (bool, error)
 }
 
+// tokenSession 的版本与账号写操作在同一数据库事务内更新。
 type tokenSession struct {
+	Version     int64  `json:"version"`
 	ID          string `json:"id"`
 	UserID      int64  `json:"userId"`
 	UserName    string `json:"userName"`
@@ -51,11 +52,24 @@ type tokenSession struct {
 	RefreshHash string `json:"refreshHash"`
 }
 
-func NewTokenManager(jwtService *jwt.Jwt, redisClient *redis.Client, logger logging.Logger) TokenManager {
-	return &tokenManager{jwt: jwtService, redis: redisClient, logger: logger}
+// NewTokenManager 用数据库中的账号状态和会话版本校验所有设备上的凭证。
+func NewTokenManager(jwtService *jwt.Jwt, redisClient *redis.Client, db *gorm.DB, allowConcurrent bool) TokenManager {
+	checkActive := func(ctx context.Context, id, version int64) (bool, error) {
+		var ok bool
+		err := db.WithContext(ctx).Raw("SELECT EXISTS(SELECT 1 FROM s_user WHERE id=? AND status=0 AND session_version=?)", id, version).Scan(&ok).Error
+		return ok, err
+	}
+	return &tokenManager{jwt: jwtService, redis: redisClient, allowConcurrent: allowConcurrent, active: checkActive}
 }
 
+// GenerateTokenPair 创建新会话，单端登录时原子替换已有会话。
 func (m *tokenManager) GenerateTokenPair(ctx context.Context, user *model.User, client *model.AuthClient) (string, string, int64, int64, error) {
+	return m.issue(ctx, user, client, "")
+}
+
+// issue 在凭证准备就绪后再提交轮换，旧刷新凭证只能被成功消费一次。
+func (m *tokenManager) issue(ctx context.Context, user *model.User, client *model.AuthClient, oldRefresh string) (string, string, int64, int64, error) {
+	// 1. 生成新凭证，失败时不影响已有登录。
 	if user == nil || client == nil {
 		return "", "", 0, 0, errors.New("user and client are required")
 	}
@@ -84,7 +98,9 @@ func (m *tokenManager) GenerateTokenPair(ctx context.Context, user *model.User, 
 	if refreshTTL <= 0 {
 		return "", "", 0, 0, errors.New("client refresh token timeout must be positive")
 	}
+	// 2. 保存认证时的账号版本，旧凭证不得继承密码重置后的版本。
 	session := tokenSession{
+		Version:     user.SessionVersion,
 		ID:          claims.ID,
 		UserID:      user.ID,
 		UserName:    user.UserName,
@@ -93,138 +109,120 @@ func (m *tokenManager) GenerateTokenPair(ctx context.Context, user *model.User, 
 		AccessHash:  tokenHash(accessToken),
 		RefreshHash: tokenHash(refreshToken),
 	}
-	if err := m.storeSession(ctx, session, time.Duration(accessTTL)*time.Second, time.Duration(refreshTTL)*time.Second); err != nil {
-		return "", "", 0, 0, err
+	encoded, err := json.Marshal(session)
+	if err != nil {
+		return "", "", 0, 0, fmt.Errorf("编码会话失败: %w", err)
 	}
-
+	// 3. 原子检查旧刷新凭证并提交新会话。
+	keys := []string{
+		session.slot(m.allowConcurrent),
+		accessTokenKey(session.AccessHash),
+		refreshTokenKey(session.RefreshHash),
+		refreshTokenKey(oldRefresh),
+	}
+	ok, err := swapSession.Run(ctx, m.redis, keys, encoded, accessTTL, refreshTTL, oldRefresh, accessTokenKeyPrefix, refreshTokenKeyPrefix).Int()
+	if err != nil {
+		return "", "", 0, 0, fmt.Errorf("写入登录会话失败: %w", err)
+	}
+	if ok != 1 {
+		return "", "", 0, 0, ErrInvalidSession
+	}
 	return accessToken, refreshToken, accessTTL, refreshTTL, nil
 }
 
-func (m *tokenManager) ValidateAccessToken(ctx context.Context, token string) (*jwt.Claims, error) {
-	claims, err := m.jwt.ValidateToken(token)
-	if err != nil {
-		return nil, errors.New("AccessToken 无效或已过期")
+// 单端登录的槽位按用户和客户端划分。Redis 只处理字符串摘要，避免大整数 ID 精度丢失。
+var swapSession = redis.NewScript(`
+if ARGV[4] ~= '' then
+  local old = redis.call('GET', KEYS[4])
+  if not old then return 0 end
+  local session = cjson.decode(old)
+  redis.call('DEL', KEYS[4], ARGV[5] .. session.accessHash, 'auth:slot:' .. session.id)
+end
+local previous = redis.call('GET', KEYS[1])
+if previous then
+  local session = cjson.decode(previous)
+  redis.call('DEL', ARGV[5] .. session.accessHash, ARGV[6] .. session.refreshHash)
+end
+redis.call('SET', KEYS[1], ARGV[1], 'EX', math.max(tonumber(ARGV[2]),tonumber(ARGV[3])))
+redis.call('SET', KEYS[2], ARGV[1], 'EX', ARGV[2])
+redis.call('SET', KEYS[3], ARGV[1], 'EX', ARGV[3])
+return 1
+`)
+
+func (s tokenSession) slot(concurrent bool) string {
+	if concurrent {
+		return "auth:slot:" + s.ID
 	}
-	active, err := m.redis.Exists(ctx, accessTokenKey(tokenHash(token))).Result()
-	if err != nil {
-		m.logger.Error("validate access token session failed", zap.Error(err))
-		return nil, errors.New("认证服务暂时不可用")
-	}
-	if active != 1 {
-		return nil, errors.New("AccessToken 已失效")
-	}
-	return claims, nil
+	return "auth:single:" + strconv.FormatInt(s.UserID, 10) + ":" + s.ClientID
 }
 
-func (m *tokenManager) RefreshAccessToken(ctx context.Context, refreshToken string, client *model.AuthClient) (string, string, int64, int64, error) {
-	if refreshToken == "" || client == nil {
-		return "", "", 0, 0, errors.New("RefreshToken 和客户端不能为空")
-	}
-
-	// GETDEL makes a refresh token single-use, including under concurrent refresh requests.
-	encoded, err := m.redis.GetDel(ctx, refreshTokenKey(tokenHash(refreshToken))).Result()
-	if err != nil {
-		if errors.Is(err, redis.Nil) {
-			return "", "", 0, 0, errors.New("RefreshToken 无效或已过期")
-		}
-		return "", "", 0, 0, fmt.Errorf("consume refresh token: %w", err)
-	}
-
-	var oldSession tokenSession
-	if err := json.Unmarshal([]byte(encoded), &oldSession); err != nil {
-		return "", "", 0, 0, errors.New("RefreshToken 会话数据无效")
-	}
-	if oldSession.ClientID != client.ClientId {
-		return "", "", 0, 0, errors.New("客户端不匹配")
-	}
-
-	if err := m.deleteSession(ctx, oldSession, false); err != nil {
-		m.logger.Warn("delete rotated token session failed", zap.Error(err))
-	}
-	user := &model.User{ID: oldSession.UserID, UserName: oldSession.UserName}
-	return m.GenerateTokenPair(ctx, user, client)
-}
-
-func (m *tokenManager) RevokeAccessToken(ctx context.Context, accessToken string) error {
-	if accessToken == "" {
-		return nil
-	}
-	sessionID, err := m.redis.Get(ctx, accessTokenKey(tokenHash(accessToken))).Result()
-	if err != nil {
-		if errors.Is(err, redis.Nil) {
-			return nil
-		}
-		return fmt.Errorf("read access token session: %w", err)
-	}
-	session, err := m.readSession(ctx, sessionID)
-	if err != nil {
-		_ = m.redis.Del(ctx, accessTokenKey(tokenHash(accessToken))).Err()
-		return err
-	}
-	return m.deleteSession(ctx, session, true)
-}
-
-func (m *tokenManager) RevokeUserSessions(ctx context.Context, userID int64, clientID string) error {
-	setKey := userSessionsKey(userID, clientID)
-	sessionIDs, err := m.redis.SMembers(ctx, setKey).Result()
-	if err != nil {
-		return fmt.Errorf("list user sessions: %w", err)
-	}
-	for _, sessionID := range sessionIDs {
-		session, readErr := m.readSession(ctx, sessionID)
-		if readErr != nil {
-			m.logger.Warn("read user session during revocation failed", zap.String("sessionId", sessionID), zap.Error(readErr))
-			continue
-		}
-		if deleteErr := m.deleteSession(ctx, session, true); deleteErr != nil {
-			return deleteErr
-		}
-	}
-	return m.redis.Del(ctx, setKey).Err()
-}
-
-func (m *tokenManager) storeSession(ctx context.Context, session tokenSession, accessTTL, refreshTTL time.Duration) error {
-	encoded, err := json.Marshal(session)
-	if err != nil {
-		return fmt.Errorf("encode token session: %w", err)
-	}
-	setKey := userSessionsKey(session.UserID, session.ClientID)
-	pipe := m.redis.TxPipeline()
-	pipe.Set(ctx, accessTokenKey(session.AccessHash), session.ID, accessTTL)
-	pipe.Set(ctx, refreshTokenKey(session.RefreshHash), encoded, refreshTTL)
-	pipe.Set(ctx, sessionKey(session.ID), encoded, refreshTTL)
-	pipe.SAdd(ctx, setKey, session.ID)
-	pipe.Expire(ctx, setKey, refreshTTL)
-	if _, err := pipe.Exec(ctx); err != nil {
-		return fmt.Errorf("store token session: %w", err)
-	}
-	return nil
-}
-
-func (m *tokenManager) readSession(ctx context.Context, sessionID string) (tokenSession, error) {
-	encoded, err := m.redis.Get(ctx, sessionKey(sessionID)).Result()
-	if err != nil {
-		return tokenSession{}, fmt.Errorf("read token session: %w", err)
-	}
+// readActiveSession 分开处理凭证失效与 Redis、数据库不可用，后者允许客户端稍后重试。
+func (m *tokenManager) readActiveSession(ctx context.Context, key string) (tokenSession, error) {
 	var session tokenSession
-	if err := json.Unmarshal([]byte(encoded), &session); err != nil {
-		return tokenSession{}, fmt.Errorf("decode token session: %w", err)
+	raw, err := m.redis.Get(ctx, key).Bytes()
+	if errors.Is(err, redis.Nil) {
+		return session, ErrInvalidSession
+	}
+	if err != nil {
+		return session, fmt.Errorf("读取会话失败: %w", err)
+	}
+	if err := json.Unmarshal(raw, &session); err != nil {
+		return session, fmt.Errorf("解析会话失败: %w", err)
+	}
+	ok, err := m.active(ctx, session.UserID, session.Version)
+	if err != nil {
+		return session, fmt.Errorf("读取账号状态失败: %w", err)
+	}
+	if !ok {
+		return session, ErrInvalidSession
 	}
 	return session, nil
 }
 
-func (m *tokenManager) deleteSession(ctx context.Context, session tokenSession, deleteRefresh bool) error {
-	keys := []string{accessTokenKey(session.AccessHash), sessionKey(session.ID)}
-	if deleteRefresh {
-		keys = append(keys, refreshTokenKey(session.RefreshHash))
+// ValidateAccessToken 同时检查 JWT、Redis 会话和持久化的账号状态。
+func (m *tokenManager) ValidateAccessToken(ctx context.Context, token string) (*jwt.Claims, error) {
+	claims, err := m.jwt.ValidateToken(token)
+	if err != nil {
+		return nil, ErrInvalidSession
 	}
-	pipe := m.redis.TxPipeline()
-	pipe.Del(ctx, keys...)
-	pipe.SRem(ctx, userSessionsKey(session.UserID, session.ClientID), session.ID)
-	if _, err := pipe.Exec(ctx); err != nil {
-		return fmt.Errorf("delete token session: %w", err)
+	if _, err = m.readActiveSession(ctx, accessTokenKey(tokenHash(token))); err != nil {
+		return nil, err
 	}
-	return nil
+	return claims, nil
+}
+
+// RefreshAccessToken 先检查账号和客户端，再原子轮换访问与刷新凭证。
+func (m *tokenManager) RefreshAccessToken(ctx context.Context, token string, client *model.AuthClient) (string, string, int64, int64, error) {
+	if token == "" || client == nil {
+		return "", "", 0, 0, ErrInvalidSession
+	}
+	hash := tokenHash(token)
+	old, err := m.readActiveSession(ctx, refreshTokenKey(hash))
+	if err != nil {
+		return "", "", 0, 0, err
+	}
+	if old.ClientID != client.ClientId {
+		return "", "", 0, 0, ErrInvalidSession
+	}
+	user := &model.User{ID: old.UserID, UserName: old.UserName, SessionVersion: old.Version}
+	return m.issue(ctx, user, client, hash)
+}
+
+// RevokeAccessToken 仅删除当前会话，不能覆盖并发登录后新建的会话。
+func (m *tokenManager) RevokeAccessToken(ctx context.Context, token string) error {
+	key := accessTokenKey(tokenHash(token))
+	raw, err := m.redis.Get(ctx, key).Bytes()
+	if errors.Is(err, redis.Nil) {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("读取登出会话失败: %w", err)
+	}
+	var session tokenSession
+	if err := json.Unmarshal(raw, &session); err != nil {
+		return fmt.Errorf("解析登出会话失败: %w", err)
+	}
+	return m.redis.Eval(ctx, `if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('DEL', KEYS[1], KEYS[2], KEYS[3]) end return 0`, []string{session.slot(m.allowConcurrent), key, refreshTokenKey(session.RefreshHash)}, raw).Err()
 }
 
 func generateRandomToken(length int) (string, error) {
@@ -242,7 +240,3 @@ func tokenHash(token string) string {
 
 func accessTokenKey(hash string) string  { return accessTokenKeyPrefix + hash }
 func refreshTokenKey(hash string) string { return refreshTokenKeyPrefix + hash }
-func sessionKey(sessionID string) string { return sessionKeyPrefix + sessionID }
-func userSessionsKey(userID int64, clientID string) string {
-	return userSessionsKeyPrefix + strconv.FormatInt(userID, 10) + ":" + clientID
-}

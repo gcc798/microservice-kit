@@ -40,6 +40,20 @@ export function RoleModal({
         props: { disabled: Boolean(roleId) },
       },
       {
+        name: 'dataScope',
+        label: '用户数据范围',
+        component: 'Select',
+        initialValue: 5,
+        props: {
+          options: [
+            { label: '仅本人', value: 5 },
+            { label: '本组织', value: 3 },
+            { label: '本组织及下级', value: 4 },
+            { label: '全部用户', value: 1 },
+          ],
+        },
+      },
+      {
         name: 'sort',
         label: '显示顺序',
         component: 'InputNumber',
@@ -76,7 +90,7 @@ export function RoleModal({
 
     if (!roleId) {
       form.resetFields();
-      form.setFieldsValue({ sort: 0, status: 0 });
+      form.setFieldsValue({ sort: 0, status: 0, dataScope: 5 });
       return;
     }
 

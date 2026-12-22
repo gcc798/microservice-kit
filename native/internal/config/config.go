@@ -185,6 +185,7 @@ func requireExplicitConfiguration(v *viper.Viper, service Service) error {
 		keys = append(keys, registry...)
 		keys = append(keys, database...)
 		keys = append(keys, "redis.addr", "redis.password", "redis.db")
+		keys = append(keys, "workers.expiredAttachmentCleanup.temporaryTTLHours")
 		keys = append(keys, "storage.endpoint", "storage.accessKey", "storage.secretKey", "storage.region", "storage.bucket", "storage.useSSL")
 		keys = append(keys, auth...)
 	}
@@ -233,6 +234,8 @@ func bindEnvironment(v *viper.Viper) error {
 		"registry.driver", "registry.address", "registry.prefix", "registry.namespace", "registry.group", "registry.username", "registry.password",
 		"service.id", "service.advertiseHost",
 		"gateway.rateLimitPerMinute",
+		"workers.expiredAttachmentCleanup.temporaryTTLHours", "workers.expiredAttachmentCleanup.enabled", "workers.expiredAttachmentCleanup.cron", "workers.expiredAttachmentCleanup.lockTTLMinutes",
+		"workers.logCleanup.enabled", "workers.logCleanup.cron", "workers.logCleanup.lockTTLMinutes", "workers.logCleanup.retentionDays",
 		"database.dsn", "database.maxOpenConns", "database.maxIdleConns", "database.connMaxLifetimeMinutes", "database.slowThreshold",
 		"redis.addr", "redis.password", "redis.db",
 		"jwt.secret", "jwt.expire",

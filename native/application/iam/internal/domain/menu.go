@@ -218,11 +218,36 @@ func (s *MenuService) UpdateMenu(menu *model.Menu) error {
 	menu.CreatedTime = existing.CreatedTime
 
 	return s.db.Transaction(func(tx *gorm.DB) error {
+		if err := lockMenuGrants(tx); err != nil {
+			return err
+		}
 		if err := menu.Update(tx, menu); err != nil {
 			return fmt.Errorf("更新菜单失败: %w", err)
 		}
-		return s.replaceMenuAPIPermissions(tx, menu)
+		if err := s.replaceMenuAPIPermissions(tx, menu); err != nil {
+			return err
+		}
+		return refreshMenuRoles(tx, menu.ID, false)
 	})
+}
+
+// refreshMenuRoles 在菜单映射变更或删除后重新计算受影响的角色。
+func refreshMenuRoles(tx *gorm.DB, menuID int64, remove bool) error {
+	var ids []int64
+	if err := tx.Model(&model.MRoleMenu{}).Where("menu_id=?", menuID).Distinct("role_id").Pluck("role_id", &ids).Error; err != nil {
+		return fmt.Errorf("查询菜单角色失败: %w", err)
+	}
+	if remove {
+		if err := tx.Where("menu_id=?", menuID).Delete(&model.MRoleMenu{}).Error; err != nil {
+			return fmt.Errorf("移除角色菜单失败: %w", err)
+		}
+	}
+	for _, id := range ids {
+		if err := rebuildRoleGrants(tx, id); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (s *MenuService) replaceMenuAPIPermissions(tx *gorm.DB, menu *model.Menu) error {
@@ -298,6 +323,12 @@ func (s *MenuService) DeleteMenu(menuId int64) error {
 
 	// 调用模型层的删除方法
 	return s.db.Transaction(func(tx *gorm.DB) error {
+		if err := lockMenuGrants(tx); err != nil {
+			return err
+		}
+		if err := refreshMenuRoles(tx, menuId, true); err != nil {
+			return err
+		}
 		if err := tx.Where("menu_id = ?", menuId).Delete(&model.MMenuApiPermission{}).Error; err != nil {
 			return fmt.Errorf("删除菜单 API 权限失败: %w", err)
 		}

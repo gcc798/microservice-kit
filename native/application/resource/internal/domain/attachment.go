@@ -9,8 +9,9 @@ import (
 
 // 附件状态。
 const (
-	StatusNormal  int32 = 0
-	StatusDeleted int32 = 1
+	StatusNormal        int32 = 0
+	StatusDeleted       int32 = 1
+	StatusPendingDelete int32 = 2 // 对象删除失败或进程中断时由 Worker 重试。
 )
 
 // Attachment 附件。字段的 json 标签是对外 HTTP 契约，改动会影响前端。
@@ -27,7 +28,7 @@ type Attachment struct {
 	IsPublic      bool             `gorm:"column:is_public;type:boolean;default:false" json:"isPublic"`                    // 是否公开访问
 	AccessUrl     string           `gorm:"column:access_url;type:varchar(1024)" json:"accessUrl"`                          // 访问URL
 	Metadata      *json.RawMessage `gorm:"column:metadata;type:jsonb" json:"metadata"`                                     // JSON元数据
-	Status        int32            `gorm:"column:status;type:smallint;default:0" json:"status"`                            // 状态：0正常 1已删除
+	Status        int32            `gorm:"column:status;type:smallint;default:0" json:"status"`                            // 状态：0正常 1已删除 2待删除
 	ExpireTime    utils.LocalTime  `gorm:"column:expire_time;type:timestamptz" json:"expireTime"`                          // 过期时间
 	CreateBy      int64            `gorm:"column:create_by;type:bigint" json:"createBy"`                                   // 创建人
 	CreateTime    utils.LocalTime  `gorm:"column:create_time;type:timestamptz;autoCreateTime" json:"createTime"`           // 创建时间

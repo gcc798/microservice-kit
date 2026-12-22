@@ -4,6 +4,7 @@ import (
 	"context"
 	"strings"
 
+	iamv1 "github.com/gcc798/microservice-kit/internal/api/iam/v1"
 	"github.com/gcc798/microservice-kit/internal/httpresponse"
 	"github.com/gcc798/microservice-kit/internal/platform/jwt"
 	"github.com/labstack/echo/v5"
@@ -41,7 +42,8 @@ func Auth(tokenManager AccessTokenValidator, opts AuthOptions) echo.MiddlewareFu
 			// 验证 AccessToken
 			claims, err := tokenManager.ValidateAccessToken(c.Request().Context(), token)
 			if err != nil {
-				response.Unauthorized(c, err.Error())
+				code, msg := iamv1.HTTPError(err)
+				response.FailCode(c, code, msg)
 				return nil
 			}
 

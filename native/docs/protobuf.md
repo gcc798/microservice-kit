@@ -73,7 +73,7 @@ if err := systemAPI.RecordLogin(ctx, request); err != nil {
 }
 ```
 
-`Remote` 通过 `ClientPool.Conn` 查询健康实例并复用连接。Gateway 使用 IAM Remote 校验令牌；SYS 和 Resource 使用 IAM Remote 做权限检查；SYS、Resource 通过 Realtime gRPC 发布实时消息。业务代码不直接依赖 Redis Pub/Sub。
+`Remote` 通过 `ClientPool.Conn` 按服务监听健康实例并复用连接。每次 RPC 含首次发现最多等待 3 秒，调用者更短的截止时间优先。实例下线后停止分配新请求，并在后续快照刷新时回收已下线至少一个超时周期的连接。认证失败返回 HTTP 401，权限不足返回 403，依赖不可用和超时分别返回 503、504。Gateway 使用 IAM Remote 校验令牌；SYS 和 Resource 使用 IAM Remote 做权限检查；SYS、Resource 通过 Realtime gRPC 发布实时消息。业务代码不直接依赖 Redis Pub/Sub。
 
 ## 修改闭环
 

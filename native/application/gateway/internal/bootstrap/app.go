@@ -49,7 +49,7 @@ func New(cfg *serviceconfig.Config, log logging.Logger) (*App, error) {
 		return nil, err
 	}
 	pool := sharedtransport.NewClientPool(reg)
-	gateway := proxy.New(reg, iamv1.NewCached(iamv1.NewRemote(pool), 5*time.Second))
+	gateway := proxy.New(reg, iamv1.NewRemote(pool))
 	handler := withMiddleware(gateway, cfg, log)
 	handler = otelhttp.NewHandler(handler, "gateway HTTP", otelhttp.WithFilter(func(request *http.Request) bool {
 		return telemetry.TraceHTTPPath(request.URL.Path)

@@ -39,6 +39,7 @@ cors:
 
 workers:
   expiredAttachmentCleanup:
+    temporaryTTLHours: 24
     enabled: true
     cron: "0 0 2 * * *"
     lockTTLMinutes: 60

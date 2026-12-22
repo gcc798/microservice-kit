@@ -71,7 +71,8 @@ func (c *operLogController) CreateOperLog(ctx *echo.Context) {
 //	@Success		200		{object}	response.Response				"更新成功"
 //	@Failure		400		{object}	response.Response				"请求参数错误"
 //	@Failure		500		{object}	response.Response				"服务器内部错误"
-//	@Router			/api/v1/operLog [put]
+//	@Param id path int true "记录 ID"
+//	@Router			/api/v1/operLog/{id} [put]
 //	@Security		Bearer
 func (c *operLogController) UpdateOperLog(ctx *echo.Context) {
 	var req request.UpdateOperLogRequest

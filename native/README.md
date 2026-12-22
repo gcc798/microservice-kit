@@ -52,7 +52,7 @@ Gateway、IAM、SYS、Resource、Realtime 的 `service.id` 是注册中心中的
 
 IAM、SYS、Resource 启动时分别执行自己嵌入二进制的 Goose 迁移，SQL 位于 `application/<service>/internal/migrations/sql/`，版本表分别为 `goose_iam_version`、`goose_sys_version`、`goose_resource_version`。数据库结构不使用 GORM AutoMigrate。
 
-IAM 迁移会创建逻辑客户端 `web-admin`、内置角色、后台基础菜单及其 API 权限映射。普通用户角色默认拥有全部业务页面的只读权限；超级管理员通过角色标识读取全部菜单和 API 权限。
+IAM 迁移会创建逻辑客户端 `web-admin`、内置角色、后台基础菜单及其 API 权限映射。普通用户角色默认有业务页面只读权限，用户数据限制为本人；超级管理员通过角色标识读取全部菜单和 API 权限。
 
 迁移不会写入默认管理员或默认密码。创建首个管理员并绑定 `super_admin` 角色：
 
@@ -75,18 +75,22 @@ go run ./cmd/usermgr --operation=reset --username=admin
 
 登录接口为 `POST /login`，客户端 ID 为 `web-admin`，支持 `password`、`email`、`sms`、`wechat`。微信登录只接收小程序 `wxCode`，服务端通过微信接口换取 OpenID/UnionID，不接收客户端提交的 OpenID。
 
-Access Token 与 Refresh Token 都关联服务端 Redis 会话；刷新令牌单次使用并在刷新后轮换，登出会立即撤销当前会话。
+Access Token 与 Refresh Token 都关联服务端 Redis 会话；刷新令牌单次使用并在刷新后轮换，登出会立即撤销当前会话。禁用账号、重置密码或主动改密会让所有设备上的旧凭证失效。登录与数据范围规则见 [架构说明](docs/architecture.md#身份与用户数据范围)。
+
+Resource 的运行配置需要声明 `workers.expiredAttachmentCleanup.temporaryTTLHours`，示例值为 24。已有运行配置请核对 [Resource 模板](application/resource/conf.example.yaml)。清理任务负责回收未绑定文件和重试删除失败的对象。
 
 HTTP、gRPC、PostgreSQL 和 Redis 已接入 OpenTelemetry Trace。未配置 OTLP 地址时只生成用于 JSON 日志关联的 `trace_id`、`span_id`，不要求部署 Collector；接入方式和业务 Span 示例见 [`docs/opentelemetry.md`](docs/opentelemetry.md)。
 
 ## 质量检查
 
 ```bash
-make verify # go test、go vet、race、Swagger freshness
+make verify # 单元测试、go vet、竞态检查、Proto 和 Swagger 一致性
 make ci     # verify + Docker build
 ```
 
 `make build` 构建 gateway、iam、sys、resource 和 realtime 五个进程。
+
+配置 `MS_K_TEST_POSTGRES_DSN` 指向独立的空测试库后，`make verify` 还会执行真实迁移、角色授权、用户数据范围、会话撤销和附件回收测试。迁移会持久化表结构和初始化数据，禁止指向业务库。
 
 涉及通用工具、配置、认证基础设施和中间件的改动必须补充单元测试。controller 与 `application/<service>/internal/domain` 中的具体业务逻辑不强制单测，可按风险补充集成或契约测试。
 

@@ -17,10 +17,10 @@ type domainDeps struct {
 	grpcServer  *resource.GRPCServer
 }
 
-func newDomain(resources *resourceResources, pool *sharedtransport.ClientPool, log logging.Logger) domainDeps {
-	attachments := resource.NewAttachmentService(resources.DB, resources.Storage, log)
+func newDomain(resources *resourceResources, pool *sharedtransport.ClientPool, log logging.Logger, temporaryTTLHours int) domainDeps {
+	attachments := resource.NewAttachmentService(resources.DB, resources.Storage, log, time.Duration(temporaryTTLHours)*time.Hour)
 	return domainDeps{
-		security: iamv1.NewCached(iamv1.NewRemote(pool), 5*time.Second), systemAPI: sysv1.NewRemote(pool),
+		security: iamv1.NewRemote(pool), systemAPI: sysv1.NewRemote(pool),
 		attachments: attachments, grpcServer: resource.NewGRPCServer(),
 	}
 }

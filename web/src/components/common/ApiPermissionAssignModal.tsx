@@ -42,13 +42,13 @@ function filterTree(nodes: ApiPermissionRecord[], keyword: string): ApiPermissio
     .filter(Boolean) as ApiPermissionRecord[];
 }
 
-function toPermissionTreeNodes(nodes: ApiPermissionRecord[], derivedKeys: Key[]): PermissionTreeNode[] {
+function toPermissionTreeNodes(nodes: ApiPermissionRecord[]): PermissionTreeNode[] {
   return nodes.map((node) => ({
     key: node.id,
     title: node.name,
     raw: node,
-    disableCheckbox: derivedKeys.includes(node.id),
-    children: node.children ? toPermissionTreeNodes(node.children, derivedKeys) : undefined,
+
+    children: node.children ? toPermissionTreeNodes(node.children) : undefined,
   }));
 }
 
@@ -88,7 +88,7 @@ export function ApiPermissionAssignModal({
         if (targetType === 'role') {
           const grants = assignedIds as Awaited<ReturnType<typeof apiPermissionApi.getRolePermissions>>;
           setDerivedKeys(grants.derivedIds);
-          setCheckedKeys([...grants.manualIds, ...grants.derivedIds]);
+          setCheckedKeys(grants.manualIds);
         } else {
           setDerivedKeys([]);
           setCheckedKeys(assignedIds as SnowflakeId[]);
@@ -104,15 +104,16 @@ export function ApiPermissionAssignModal({
     const source = viewMode === 'tree' ? tree : flatData;
     return filterTree(source, keyword);
   }, [flatData, keyword, tree, viewMode]);
-  const treeData = useMemo(() => toPermissionTreeNodes(dataSource, derivedKeys), [dataSource, derivedKeys]);
+  const treeData = useMemo(() => toPermissionTreeNodes(dataSource), [dataSource]);
 
   const columns: ColumnsType<ApiPermissionRecord> = [
-    { title: '名称', dataIndex: 'name', width: 200 },
+    { title: '名称', dataIndex: 'name', width: 200, render: (name, row) => derivedKeys.includes(row.id) ? name + '（菜单派生）' : name },
     { title: '权限标识', dataIndex: 'code', width: 260, render: (value) => <span className="table-code">{value}</span> },
     { title: '动作', dataIndex: 'action', width: 90 },
     { title: '路径', dataIndex: 'path', render: (value) => <span className="table-code">{value || '-'}</span> },
   ];
 
+  // 勾选只代表手工授权，菜单派生来源独立展示。
   const handleSubmit = async () => {
     if (!targetId) {
       return;
@@ -121,7 +122,7 @@ export function ApiPermissionAssignModal({
     try {
       const permissionIds = checkedKeys.filter(
         (key): key is SnowflakeId =>
-          (typeof key === 'string' || typeof key === 'number') && !derivedKeys.includes(key),
+          (typeof key === 'string' || typeof key === 'number'),
       );
       if (targetType === 'role') {
         await apiPermissionApi.assignRolePermissions(targetId, permissionIds);
@@ -163,6 +164,7 @@ export function ApiPermissionAssignModal({
               onChange={(event) => setViewMode(event.target.value)}
             />
           </Space>
+          {targetType === 'role' && <span>勾选表示手工授权，取消勾选不会移除菜单派生权限。</span>}
           {viewMode === 'tree' ? (
             <Tree
               checkable
@@ -172,12 +174,12 @@ export function ApiPermissionAssignModal({
               treeData={treeData}
               titleRender={(node: PermissionTreeNode) => (
                 <span>
-                  {node.raw.name} <span className="table-code">{node.raw.code}</span>
+                  {node.raw.name}{derivedKeys.includes(node.raw.id) && "（菜单派生）"} <span className="table-code">{node.raw.code}</span>
                 </span>
               )}
               onCheck={(keys) => {
                 const selected = Array.isArray(keys) ? keys : keys.checked;
-                setCheckedKeys([...new Set([...selected, ...derivedKeys])]);
+                setCheckedKeys(selected);
               }}
             />
           ) : (
@@ -188,8 +190,8 @@ export function ApiPermissionAssignModal({
               rowKey="id"
               rowSelection={{
                 selectedRowKeys: checkedKeys,
-                getCheckboxProps: (record) => ({ disabled: derivedKeys.includes(record.id) }),
-                onChange: (keys) => setCheckedKeys([...new Set([...keys, ...derivedKeys])]),
+
+                onChange: (keys) => setCheckedKeys(keys),
               }}
               scroll={{ x: 900, y: 420 }}
             />

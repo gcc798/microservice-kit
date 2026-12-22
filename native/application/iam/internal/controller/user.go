@@ -142,7 +142,7 @@ func (h *userController) Delete(c *echo.Context) {
 		return
 	}
 
-	if err := h.userService.Delete(c.Request().Context(), userId); err != nil {
+	if err := h.userService.Delete(c.Request().Context(), currentUserId(c), userId); err != nil {
 		h.logger.Error("删除用户失败", zap.Error(err))
 		response.FailWithMsg(c, err.Error())
 		return
@@ -170,7 +170,7 @@ func (h *userController) BatchDelete(c *echo.Context) {
 		return
 	}
 
-	if err := h.userService.BatchDelete(c.Request().Context(), req.IDs); err != nil {
+	if err := h.userService.BatchDelete(c.Request().Context(), currentUserId(c), req.IDs); err != nil {
 		h.logger.Error("批量删除用户失败", zap.Error(err))
 		response.FailWithMsg(c, err.Error())
 		return
@@ -198,7 +198,7 @@ func (h *userController) GetById(c *echo.Context) {
 		return
 	}
 
-	user, err := h.userService.GetById(c.Request().Context(), userId)
+	user, err := h.userService.GetById(c.Request().Context(), currentUserId(c), userId)
 	if err != nil {
 		h.logger.Error("查询用户失败", zap.Error(err))
 		response.FailWithMsg(c, err.Error())
@@ -281,7 +281,7 @@ func (h *userController) ResetPassword(c *echo.Context) {
 		return
 	}
 
-	if err := h.userService.ResetPassword(c.Request().Context(), userId, req.NewPassword); err != nil {
+	if err := h.userService.ResetPassword(c.Request().Context(), currentUserId(c), userId, req.NewPassword); err != nil {
 		h.logger.Error("重置密码失败", zap.Error(err))
 		response.FailWithMsg(c, err.Error())
 		return
@@ -309,7 +309,7 @@ func (h *userController) PageUser(c *echo.Context) {
 		return
 	}
 
-	page, err := h.userService.Page(c.Request().Context(), req.PageNum, req.PageSize, req.UserName, req.Phonenumber, req.Status)
+	page, err := h.userService.Page(c.Request().Context(), currentUserId(c), req.PageNum, req.PageSize, req.UserName, req.Phonenumber, req.Status)
 	if err != nil {
 		h.logger.Error("分页查询用户列表失败", zap.Error(err))
 		response.FailWithMsg(c, err.Error())
@@ -350,6 +350,13 @@ func (h *userController) ChangePassword(c *echo.Context) {
 }
 
 // XcxGetInfo 获取小程序用户信息
+//
+//	@Summary 获取小程序用户信息
+//	@Tags 用户管理
+//	@Produce json
+//	@Security Bearer
+//	@Success 200 {object} response.Response{data=response.XcxUserInfo}
+//	@Router /system/user/xcxGetInfo [post]
 func (h *userController) XcxGetInfo(c *echo.Context) {
 	currentUserId, err := h.base.GetUserId(c)
 	if err != nil {
@@ -357,7 +364,7 @@ func (h *userController) XcxGetInfo(c *echo.Context) {
 		return
 	}
 
-	user, err := h.userService.GetById(c.Request().Context(), currentUserId)
+	user, err := h.userService.GetById(c.Request().Context(), currentUserId, currentUserId)
 	if err != nil {
 		h.logger.Error("查询用户失败", zap.Error(err))
 		response.FailWithMsg(c, "没有权限访问用户数据!")

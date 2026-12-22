@@ -12,7 +12,7 @@ type Role struct {
 	RoleName    string          `gorm:"column:role_name;type:varchar(64);not null" json:"roleName"`                     // 角色名称
 	Sort        int64           `gorm:"column:sort;type:bigint;default:0" json:"sort"`                                  // 显示顺序
 	Status      int32           `gorm:"column:status;type:smallint;default:0" json:"status"`                            // 状态：0正常 1停用
-	DataScope   int32           `gorm:"column:data_scope;type:smallint;default:1" json:"dataScope"`                     // 数据范围：1全部 2自定义 3本组织 4本组织及以下 5仅本人
+	DataScope   int32           `gorm:"column:data_scope;type:smallint;default:5" json:"dataScope"`                     // 数据范围：1全部 3本组织 4本组织及以下 5仅本人
 	IsSystem    bool            `gorm:"column:is_system;type:boolean;default:false" json:"isSystem"`                    // 是否系统内置角色（内置角色不可删除）
 	Remark      string          `gorm:"column:remark;type:varchar(500)" json:"remark"`                                  // 备注
 	CreateBy    int64           `gorm:"column:create_by;type:bigint" json:"createBy"`                                   // 创建人

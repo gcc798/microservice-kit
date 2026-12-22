@@ -73,6 +73,45 @@ definitions:
         example: 操作成功
         type: string
     type: object
+  iam.ApiPermissionTree:
+    properties:
+      action:
+        type: string
+      children:
+        items:
+          $ref: '#/definitions/iam.ApiPermissionTree'
+        type: array
+      code:
+        type: string
+      createBy:
+        type: integer
+      createdTime:
+        type: string
+      id:
+        type: integer
+      method:
+        type: string
+      module:
+        type: string
+      name:
+        type: string
+      nodeType:
+        type: integer
+      parentId:
+        type: integer
+      path:
+        type: string
+      remark:
+        type: string
+      sort:
+        type: integer
+      status:
+        type: integer
+      updateBy:
+        type: integer
+      updatedTime:
+        type: string
+    type: object
   iam.CreateUserRequest:
     properties:
       avatar:
@@ -82,6 +121,8 @@ definitions:
         type: string
       nickName:
         type: string
+      orgId:
+        type: integer
       password:
         minLength: 6
         type: string
@@ -181,6 +222,17 @@ definitions:
         description: 显示状态：0显示 1隐藏
         type: integer
     type: object
+  iam.RolePermissionGrants:
+    properties:
+      derivedIds:
+        items:
+          type: integer
+        type: array
+      manualIds:
+        items:
+          type: integer
+        type: array
+    type: object
   iam.UserInfo:
     description: 用户基本信息
     properties:
@@ -223,6 +275,41 @@ definitions:
       username:
         description: 用户名
         example: admin
+        type: string
+    type: object
+  model.ApiPermission:
+    properties:
+      action:
+        type: string
+      code:
+        type: string
+      createBy:
+        type: integer
+      createdTime:
+        type: string
+      id:
+        type: integer
+      method:
+        type: string
+      module:
+        type: string
+      name:
+        type: string
+      nodeType:
+        type: integer
+      parentId:
+        type: integer
+      path:
+        type: string
+      remark:
+        type: string
+      sort:
+        type: integer
+      status:
+        type: integer
+      updateBy:
+        type: integer
+      updatedTime:
         type: string
     type: object
   model.Menu:
@@ -296,7 +383,7 @@ definitions:
       createdTime:
         type: string
       dataScope:
-        description: 数据范围：1全部 2自定义 3本组织 4本组织及以下 5仅本人
+        description: 数据范围：1全部 3本组织 4本组织及以下 5仅本人
         type: integer
       id:
         description: 角色ID（使用分布式ID）
@@ -324,6 +411,129 @@ definitions:
         type: integer
       updatedTime:
         type: string
+    type: object
+  model.User:
+    properties:
+      avatar:
+        description: 头像URL
+        type: string
+      createBy:
+        description: 创建人
+        type: integer
+      createdTime:
+        type: string
+      email:
+        description: 邮箱
+        type: string
+      id:
+        description: 用户ID（使用分布式ID）
+        type: integer
+      loginDate:
+        description: 最后登录时间（时间戳）
+        type: integer
+      loginIp:
+        description: 最后登录IP
+        type: string
+      nickName:
+        description: 昵称（显示名称）
+        type: string
+      openId:
+        description: 微信OpenID
+        type: string
+      orgId:
+        description: 组织ID
+        type: integer
+      phonenumber:
+        description: 手机号
+        type: string
+      remark:
+        description: 备注
+        type: string
+      sex:
+        description: 性别：0男 1女 2未知
+        type: integer
+      sort:
+        description: 排序字段
+        type: integer
+      status:
+        description: 状态：0正常 1停用
+        type: integer
+      unionId:
+        description: 微信UnionID
+        type: string
+      updateBy:
+        description: 更新人
+        type: integer
+      updatedTime:
+        type: string
+      userName:
+        description: 用户名（登录账号）
+        type: string
+      userType:
+        description: 用户类型：0系统用户 1微信用户 2APP用户
+        type: integer
+    type: object
+  request.ApiPermissionAssignRequest:
+    properties:
+      permissionIds:
+        items:
+          type: integer
+        type: array
+    type: object
+  request.ApiPermissionSaveRequest:
+    properties:
+      action:
+        maxLength: 32
+        type: string
+      code:
+        maxLength: 128
+        type: string
+      method:
+        maxLength: 16
+        type: string
+      module:
+        maxLength: 64
+        type: string
+      name:
+        maxLength: 64
+        type: string
+      nodeType:
+        enum:
+        - 0
+        - 1
+        - 2
+        type: integer
+      parentId:
+        type: integer
+      path:
+        maxLength: 255
+        type: string
+      remark:
+        maxLength: 500
+        type: string
+      sort:
+        type: integer
+      status:
+        enum:
+        - 0
+        - 1
+        type: integer
+    required:
+    - action
+    - code
+    - module
+    - name
+    type: object
+  request.AssignRoleMenusRequest:
+    properties:
+      menuIds:
+        description: 菜单ID列表
+        example:
+        - 1001
+        - 1002
+        items:
+          type: integer
+        type: array
     type: object
   request.AssignRoleToUserRequest:
     properties:
@@ -413,6 +623,19 @@ definitions:
         type: array
     required:
     - users
+    type: object
+  request.BatchRoleUsersRequest:
+    properties:
+      userIds:
+        description: 用户ID列表
+        example:
+        - 1001
+        - 1002
+        items:
+          type: integer
+        type: array
+    required:
+    - userIds
     type: object
   request.BindAttachmentToBusinessRequest:
     properties:
@@ -667,8 +890,8 @@ definitions:
   request.CreateRoleRequest:
     properties:
       dataScope:
-        description: 数据范围：1全部 2自定义 3本组织 4本组织及以下 5仅本人
-        example: 2
+        description: 数据范围：1全部 3本组织 4本组织及以下 5仅本人
+        example: 5
         type: integer
       remark:
         description: 备注
@@ -703,6 +926,8 @@ definitions:
         type: string
       nickName:
         type: string
+      orgId:
+        type: integer
       password:
         minLength: 6
         type: string
@@ -821,6 +1046,60 @@ definitions:
       pageSize:
         description: PageSize 每页数量
         type: integer
+    type: object
+  request.PageDictRequest:
+    properties:
+      dictLabel:
+        description: 字典标签（模糊查询）
+        type: string
+      dictType:
+        description: 字典类型
+        type: string
+      isAsc:
+        description: 'IsAsc 排序方向，asc或desc，支持多个，逗号分隔，如: "asc,desc"'
+        type: string
+      orderByColumn:
+        description: 'OrderByColumn 排序列，支持多列排序，逗号分隔，如: "id,createTime"'
+        type: string
+      pageNum:
+        description: PageNum 当前页码，从1开始
+        type: integer
+      pageSize:
+        description: PageSize 每页数量
+        type: integer
+      status:
+        description: 状态：0正常 1停用 -1全部
+        type: integer
+    type: object
+  request.PageLoginLogRequest:
+    properties:
+      endTime:
+        description: 结束时间（可选）
+        type: string
+      ipaddr:
+        description: 登录IP（可选,模糊查询）
+        type: string
+      isAsc:
+        description: 'IsAsc 排序方向，asc或desc，支持多个，逗号分隔，如: "asc,desc"'
+        type: string
+      orderByColumn:
+        description: 'OrderByColumn 排序列，支持多列排序，逗号分隔，如: "id,createTime"'
+        type: string
+      pageNum:
+        description: PageNum 当前页码，从1开始
+        type: integer
+      pageSize:
+        description: PageSize 每页数量
+        type: integer
+      startTime:
+        description: 开始时间（可选）
+        type: string
+      status:
+        description: 登录状态（可选,nil表示全部,0成功 1失败）
+        type: integer
+      userName:
+        description: 用户名（可选,模糊查询）
+        type: string
     type: object
   request.PageOperLogRequest:
     properties:
@@ -1142,7 +1421,7 @@ definitions:
     properties:
       dataScope:
         description: 数据范围
-        example: 2
+        example: 5
         type: integer
       remark:
         description: 备注
@@ -1176,6 +1455,9 @@ definitions:
         type: string
       nickName:
         type: string
+      orgId:
+        description: 省略保留原组织，0 解除归属。
+        type: integer
       phonenumber:
         type: string
       remark:
@@ -1444,6 +1726,31 @@ definitions:
         example: bmV3IHJlZnJlc2ggdG9rZW4=
         type: string
     type: object
+  response.XcxUserInfo:
+    properties:
+      headPortrait:
+        type: string
+      nickName:
+        type: string
+      openId:
+        type: string
+      orgId:
+        type: integer
+      phonenumber:
+        type: string
+      roleKey:
+        type: string
+      roleName:
+        type: string
+      sex:
+        type: string
+      unionId:
+        type: string
+      userId:
+        type: integer
+      userName:
+        type: string
+    type: object
 host: localhost:9009
 info:
   contact: {}
@@ -1451,6 +1758,122 @@ info:
   title: microservice-kit API
   version: "1.0"
 paths:
+  /api/v1/api-permission:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_gcc798_microservice-kit_application_iam_internal_response.Response'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/model.ApiPermission'
+                  type: array
+              type: object
+      security:
+      - Bearer: []
+      summary: 查询 API 权限
+      tags:
+      - API 权限
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: 请求参数
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/request.ApiPermissionSaveRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_gcc798_microservice-kit_application_iam_internal_response.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.ApiPermission'
+              type: object
+      security:
+      - Bearer: []
+      summary: 创建 API 权限
+      tags:
+      - API 权限
+  /api/v1/api-permission/{id}:
+    delete:
+      parameters:
+      - description: 记录 ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_iam_internal_response.Response'
+      security:
+      - Bearer: []
+      summary: 删除 API 权限
+      tags:
+      - API 权限
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: 记录 ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: 请求参数
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/request.ApiPermissionSaveRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_iam_internal_response.Response'
+      security:
+      - Bearer: []
+      summary: 更新 API 权限
+      tags:
+      - API 权限
+  /api/v1/api-permission/tree:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_gcc798_microservice-kit_application_iam_internal_response.Response'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/iam.ApiPermissionTree'
+                  type: array
+              type: object
+      security:
+      - Bearer: []
+      summary: 获取权限树
+      tags:
+      - API 权限
   /api/v1/attachment/{attachmentId}:
     delete:
       consumes:
@@ -1734,37 +2157,6 @@ paths:
       summary: 创建配置
       tags:
       - 配置管理
-    put:
-      consumes:
-      - application/json
-      description: 更新配置数据
-      parameters:
-      - description: 更新配置请求
-        in: body
-        name: request
-        required: true
-        schema:
-          $ref: '#/definitions/request.UpdateConfigRequest'
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: 更新成功
-          schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
-        "400":
-          description: 请求参数错误
-          schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
-        "500":
-          description: 服务器内部错误
-          schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
-      security:
-      - Bearer: []
-      summary: 更新配置
-      tags:
-      - 配置管理
   /api/v1/config/{id}:
     delete:
       consumes:
@@ -1829,6 +2221,42 @@ paths:
       security:
       - Bearer: []
       summary: 根据ID查询配置
+      tags:
+      - 配置管理
+    put:
+      consumes:
+      - application/json
+      description: 更新配置数据
+      parameters:
+      - description: 更新配置请求
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/request.UpdateConfigRequest'
+      - description: 记录 ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 更新成功
+          schema:
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+        "400":
+          description: 请求参数错误
+          schema:
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+        "500":
+          description: 服务器内部错误
+          schema:
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+      security:
+      - Bearer: []
+      summary: 更新配置
       tags:
       - 配置管理
   /api/v1/config/batch:
@@ -2003,37 +2431,6 @@ paths:
       summary: 创建字典
       tags:
       - 字典管理
-    put:
-      consumes:
-      - application/json
-      description: 更新字典数据
-      parameters:
-      - description: 更新字典请求
-        in: body
-        name: request
-        required: true
-        schema:
-          $ref: '#/definitions/request.UpdateDictRequest'
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: 更新成功
-          schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
-        "400":
-          description: 请求参数错误
-          schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
-        "500":
-          description: 服务器内部错误
-          schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
-      security:
-      - Bearer: []
-      summary: 更新字典
-      tags:
-      - 字典管理
   /api/v1/dict/{id}:
     delete:
       consumes:
@@ -2098,6 +2495,42 @@ paths:
       security:
       - Bearer: []
       summary: 根据ID查询字典
+      tags:
+      - 字典管理
+    put:
+      consumes:
+      - application/json
+      description: 更新字典数据
+      parameters:
+      - description: 更新字典请求
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/request.UpdateDictRequest'
+      - description: 记录 ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 更新成功
+          schema:
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+        "400":
+          description: 请求参数错误
+          schema:
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+        "500":
+          description: 服务器内部错误
+          schema:
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+      security:
+      - Bearer: []
+      summary: 更新字典
       tags:
       - 字典管理
   /api/v1/dict/batch:
@@ -2171,6 +2604,38 @@ paths:
           schema:
             $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
       summary: 根据类型和键值获取标签
+      tags:
+      - 字典管理
+  /api/v1/dict/page:
+    post:
+      consumes:
+      - application/json
+      description: 分页查询字典列表，支持按类型、标签、状态筛选
+      parameters:
+      - description: 分页条件
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/request.PageDictRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 查询成功
+          schema:
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+        "400":
+          description: 请求参数错误
+          schema:
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+        "500":
+          description: 服务器内部错误
+          schema:
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+      security:
+      - Bearer: []
+      summary: 分页查询字典列表
       tags:
       - 字典管理
   /api/v1/dict/type:
@@ -2247,37 +2712,6 @@ paths:
       summary: 创建登录日志
       tags:
       - 登录日志
-    put:
-      consumes:
-      - application/json
-      description: 更新登录日志记录
-      parameters:
-      - description: 更新登录日志请求
-        in: body
-        name: request
-        required: true
-        schema:
-          $ref: '#/definitions/request.UpdateLoginLogRequest'
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: 更新成功
-          schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
-        "400":
-          description: 请求参数错误
-          schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
-        "500":
-          description: 服务器内部错误
-          schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
-      security:
-      - Bearer: []
-      summary: 更新登录日志
-      tags:
-      - 登录日志
   /api/v1/loginLog/{id}:
     delete:
       consumes:
@@ -2344,6 +2778,42 @@ paths:
       summary: 根据ID查询登录日志
       tags:
       - 登录日志
+    put:
+      consumes:
+      - application/json
+      description: 更新登录日志记录
+      parameters:
+      - description: 更新登录日志请求
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/request.UpdateLoginLogRequest'
+      - description: 记录 ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 更新成功
+          schema:
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+        "400":
+          description: 请求参数错误
+          schema:
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+        "500":
+          description: 服务器内部错误
+          schema:
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+      security:
+      - Bearer: []
+      summary: 更新登录日志
+      tags:
+      - 登录日志
   /api/v1/loginLog/batch:
     delete:
       consumes:
@@ -2406,6 +2876,38 @@ paths:
       security:
       - Bearer: []
       summary: 清理登录日志
+      tags:
+      - 登录日志
+  /api/v1/loginLog/page:
+    post:
+      consumes:
+      - application/json
+      description: 分页查询登录日志列表，支持按用户名、IP、状态、时间范围筛选
+      parameters:
+      - description: 分页条件
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/request.PageLoginLogRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 查询成功
+          schema:
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+        "400":
+          description: 请求参数错误
+          schema:
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+        "500":
+          description: 服务器内部错误
+          schema:
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+      security:
+      - Bearer: []
+      summary: 分页查询登录日志列表
       tags:
       - 登录日志
   /api/v1/menu:
@@ -2665,37 +3167,6 @@ paths:
       summary: 创建操作日志
       tags:
       - 操作日志
-    put:
-      consumes:
-      - application/json
-      description: 更新操作日志记录
-      parameters:
-      - description: 更新操作日志请求
-        in: body
-        name: request
-        required: true
-        schema:
-          $ref: '#/definitions/request.UpdateOperLogRequest'
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: 更新成功
-          schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
-        "400":
-          description: 请求参数错误
-          schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
-        "500":
-          description: 服务器内部错误
-          schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
-      security:
-      - Bearer: []
-      summary: 更新操作日志
-      tags:
-      - 操作日志
   /api/v1/operLog/{id}:
     delete:
       consumes:
@@ -2760,6 +3231,42 @@ paths:
       security:
       - Bearer: []
       summary: 根据ID查询操作日志
+      tags:
+      - 操作日志
+    put:
+      consumes:
+      - application/json
+      description: 更新操作日志记录
+      parameters:
+      - description: 更新操作日志请求
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/request.UpdateOperLogRequest'
+      - description: 记录 ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 更新成功
+          schema:
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+        "400":
+          description: 请求参数错误
+          schema:
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+        "500":
+          description: 服务器内部错误
+          schema:
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
+      security:
+      - Bearer: []
+      summary: 更新操作日志
       tags:
       - 操作日志
   /api/v1/operLog/batch:
@@ -3313,6 +3820,194 @@ paths:
       summary: 更新角色
       tags:
       - 角色管理
+  /api/v1/role/{roleId}/api-permissions:
+    get:
+      parameters:
+      - description: 记录 ID
+        in: path
+        name: roleId
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_gcc798_microservice-kit_application_iam_internal_response.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/iam.RolePermissionGrants'
+              type: object
+      security:
+      - Bearer: []
+      summary: 按来源查询角色授权
+      tags:
+      - API 权限
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: 记录 ID
+        in: path
+        name: roleId
+        required: true
+        type: integer
+      - description: 请求参数
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/request.ApiPermissionAssignRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_iam_internal_response.Response'
+      security:
+      - Bearer: []
+      summary: 保存角色手工授权
+      tags:
+      - API 权限
+  /api/v1/role/{roleId}/menus:
+    get:
+      parameters:
+      - description: 记录 ID
+        in: path
+        name: roleId
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_gcc798_microservice-kit_application_iam_internal_response.Response'
+            - properties:
+                data:
+                  items:
+                    format: int64
+                    type: integer
+                  type: array
+              type: object
+      security:
+      - Bearer: []
+      summary: 获取角色菜单 ID
+      tags:
+      - 角色管理
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: 记录 ID
+        in: path
+        name: roleId
+        required: true
+        type: integer
+      - description: 请求参数
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/request.AssignRoleMenusRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_iam_internal_response.Response'
+      security:
+      - Bearer: []
+      summary: 分配角色菜单
+      tags:
+      - 角色管理
+  /api/v1/role/{roleId}/users:
+    delete:
+      consumes:
+      - application/json
+      parameters:
+      - description: 记录 ID
+        in: path
+        name: roleId
+        required: true
+        type: integer
+      - description: 请求参数
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/request.BatchRoleUsersRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_iam_internal_response.Response'
+      security:
+      - Bearer: []
+      summary: 批量移除角色用户
+      tags:
+      - 角色管理
+    get:
+      parameters:
+      - description: 记录 ID
+        in: path
+        name: roleId
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_gcc798_microservice-kit_application_iam_internal_response.Response'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/model.User'
+                  type: array
+              type: object
+      security:
+      - Bearer: []
+      summary: 查询角色下的用户
+      tags:
+      - 角色管理
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: 记录 ID
+        in: path
+        name: roleId
+        required: true
+        type: integer
+      - description: 请求参数
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/request.BatchRoleUsersRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_iam_internal_response.Response'
+      security:
+      - Bearer: []
+      summary: 批量添加角色用户
+      tags:
+      - 角色管理
   /api/v1/role/assign:
     post:
       consumes:
@@ -3448,149 +4143,6 @@ paths:
       summary: 获取用户的所有角色
       tags:
       - 角色管理
-  /api/v1/system/dict/page:
-    get:
-      consumes:
-      - application/json
-      description: 分页查询字典列表，支持按类型、标签、状态筛选
-      parameters:
-      - description: 页码
-        in: query
-        minimum: 1
-        name: pageNum
-        required: true
-        type: integer
-      - description: 每页数量
-        in: query
-        minimum: 1
-        name: pageSize
-        required: true
-        type: integer
-      - description: 排序列
-        example: '"sort"'
-        in: query
-        name: orderByColumn
-        type: string
-      - description: 排序方向
-        enum:
-        - asc
-        - desc
-        example: '"asc"'
-        in: query
-        name: isAsc
-        type: string
-      - description: 字典类型
-        in: query
-        name: dictType
-        type: string
-      - description: 字典标签（模糊查询）
-        in: query
-        name: dictLabel
-        type: string
-      - description: 状态：0正常 1停用 -1全部
-        enum:
-        - 0
-        - 1
-        - -1
-        in: query
-        name: status
-        type: integer
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: 查询成功
-          schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
-        "400":
-          description: 请求参数错误
-          schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
-        "500":
-          description: 服务器内部错误
-          schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
-      security:
-      - Bearer: []
-      summary: 分页查询字典列表
-      tags:
-      - 字典管理
-  /api/v1/system/loginLog/page:
-    post:
-      consumes:
-      - application/json
-      description: 分页查询登录日志列表，支持按用户名、IP、状态、时间范围筛选
-      parameters:
-      - description: 页码
-        in: query
-        minimum: 1
-        name: pageNum
-        required: true
-        type: integer
-      - description: 每页数量
-        in: query
-        minimum: 1
-        name: pageSize
-        required: true
-        type: integer
-      - description: 排序列
-        example: '"loginTime"'
-        in: query
-        name: orderByColumn
-        type: string
-      - description: 排序方向
-        enum:
-        - asc
-        - desc
-        example: '"desc"'
-        in: query
-        name: isAsc
-        type: string
-      - description: 用户名（模糊查询）
-        in: query
-        name: userName
-        type: string
-      - description: 登录IP（模糊查询）
-        in: query
-        name: ipaddr
-        type: string
-      - description: 登录状态：0成功 1失败，不传或null表示全部
-        enum:
-        - 0
-        - 1
-        in: query
-        name: status
-        type: integer
-      - description: 开始时间
-        example: '"2024-01-01 00:00:00"'
-        in: query
-        name: startTime
-        type: string
-      - description: 结束时间
-        example: '"2024-12-31 23:59:59"'
-        in: query
-        name: endTime
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: 查询成功
-          schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
-        "400":
-          description: 请求参数错误
-          schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
-        "500":
-          description: 服务器内部错误
-          schema:
-            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_sys_internal_response.Response'
-      security:
-      - Bearer: []
-      summary: 分页查询登录日志列表
-      tags:
-      - 登录日志
   /api/v1/user:
     post:
       consumes:
@@ -3726,6 +4278,61 @@ paths:
       summary: 更新用户
       tags:
       - 用户管理
+  /api/v1/user/{id}/api-permissions:
+    get:
+      parameters:
+      - description: 记录 ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_gcc798_microservice-kit_application_iam_internal_response.Response'
+            - properties:
+                data:
+                  items:
+                    format: int64
+                    type: integer
+                  type: array
+              type: object
+      security:
+      - Bearer: []
+      summary: 查询用户直接授权
+      tags:
+      - API 权限
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: 记录 ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: 请求参数
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/request.ApiPermissionAssignRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_iam_internal_response.Response'
+      security:
+      - Bearer: []
+      summary: 保存用户手工授权
+      tags:
+      - API 权限
   /api/v1/user/{id}/password:
     put:
       consumes:
@@ -3957,6 +4564,25 @@ paths:
       summary: 发送邮箱验证码
       tags:
       - 验证码
+  /captcha/enabled-types:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_gcc798_microservice-kit_application_iam_internal_response.Response'
+            - properties:
+                data:
+                  items:
+                    type: string
+                  type: array
+              type: object
+      summary: 获取已启用的验证码类型
+      tags:
+      - 验证码
   /captcha/image:
     get:
       consumes:
@@ -4000,25 +4626,6 @@ paths:
                   $ref: '#/definitions/captcha.CaptchaData'
               type: object
       summary: 发送短信验证码
-      tags:
-      - 验证码
-  /captcha/types:
-    get:
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            allOf:
-            - $ref: '#/definitions/github_com_gcc798_microservice-kit_application_iam_internal_response.Response'
-            - properties:
-                data:
-                  items:
-                    type: string
-                  type: array
-              type: object
-      summary: 获取已启用的验证码类型
       tags:
       - 验证码
   /login:
@@ -4073,6 +4680,43 @@ paths:
       summary: 用户登出
       tags:
       - 认证
+  /resource/sms/code:
+    get:
+      parameters:
+      - description: 手机号
+        in: query
+        name: phonenumber
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_gcc798_microservice-kit_application_iam_internal_response.Response'
+      summary: 发送短信验证码
+      tags:
+      - 验证码
+  /system/user/xcxGetInfo:
+    post:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_gcc798_microservice-kit_application_iam_internal_response.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/response.XcxUserInfo'
+              type: object
+      security:
+      - Bearer: []
+      summary: 获取小程序用户信息
+      tags:
+      - 用户管理
 securityDefinitions:
   Bearer:
     in: header

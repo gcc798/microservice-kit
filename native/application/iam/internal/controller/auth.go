@@ -1,11 +1,13 @@
 package controller
 
 import (
+	"errors"
 	"strings"
 
 	iam "github.com/gcc798/microservice-kit/application/iam/internal/domain"
 	"github.com/gcc798/microservice-kit/application/iam/internal/request"
 	"github.com/gcc798/microservice-kit/application/iam/internal/response"
+	iamv1 "github.com/gcc798/microservice-kit/internal/api/iam/v1"
 	logging "github.com/gcc798/microservice-kit/internal/logger"
 	"github.com/labstack/echo/v5"
 	"go.uber.org/zap"
@@ -93,7 +95,12 @@ func (h *authController) RefreshToken(c *echo.Context) {
 	result, err := h.service.Refresh(c.Request().Context(), &req)
 	if err != nil {
 		h.logger.Warn("refresh token failed", zap.String("clientId", req.ClientID), zap.Error(err))
-		response.FailCode(c, response.CodeUnauthorized, err.Error())
+		if errors.Is(err, iam.ErrInvalidSession) {
+			response.Unauthorized(c, "登录已失效")
+			return
+		}
+		code, msg := iamv1.HTTPError(err)
+		response.FailCode(c, code, msg)
 		return
 	}
 	response.Success(c, result)

@@ -72,7 +72,8 @@ func (c *dictController) CreateDict(ctx *echo.Context) {
 //	@Success		200		{object}	response.Response			"更新成功"
 //	@Failure		400		{object}	response.Response			"请求参数错误"
 //	@Failure		500		{object}	response.Response			"服务器内部错误"
-//	@Router			/api/v1/dict [put]
+//	@Param id path int true "记录 ID"
+//	@Router			/api/v1/dict/{id} [put]
 //	@Security		Bearer
 func (c *dictController) UpdateDict(ctx *echo.Context) {
 	idStr := ctx.Param("id")
@@ -191,17 +192,11 @@ func (c *dictController) GetDictById(ctx *echo.Context) {
 //	@Tags			字典管理
 //	@Accept			json
 //	@Produce		json
-//	@Param			pageNum			query		int					true	"页码"	minimum(1)
-//	@Param			pageSize		query		int					true	"每页数量"	minimum(1)
-//	@Param			orderByColumn	query		string				false	"排序列"	example("sort")
-//	@Param			isAsc			query		string				false	"排序方向"	Enums(asc,desc)	example("asc")
-//	@Param			dictType		query		string				false	"字典类型"
-//	@Param			dictLabel		query		string				false	"字典标签（模糊查询）"
-//	@Param			status			query		int					false	"状态：0正常 1停用 -1全部"	Enums(0,1,-1)
+//	@Param request body request.PageDictRequest true "分页条件"
 //	@Success		200				{object}	response.Response	"查询成功"
 //	@Failure		400				{object}	response.Response	"请求参数错误"
 //	@Failure		500				{object}	response.Response	"服务器内部错误"
-//	@Router			/api/v1/system/dict/page [get]
+//	@Router			/api/v1/dict/page [post]
 //	@Security		Bearer
 func (c *dictController) PageDict(ctx *echo.Context) {
 	var req request.PageDictRequest

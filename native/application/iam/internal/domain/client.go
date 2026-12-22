@@ -56,7 +56,7 @@ func (s *clientService) AuthenticateClientID(ctx context.Context, clientID, gran
 
 func (s *clientService) GetActiveClient(ctx context.Context, clientID string) (*model.AuthClient, error) {
 	if clientID == "" {
-		return nil, fmt.Errorf("clientId不能为空")
+		return nil, fmt.Errorf("%w: clientId不能为空", ErrInvalidSession)
 	}
 
 	cacheKey := ClientCacheKeyPrefix + "id:" + clientID
@@ -71,10 +71,10 @@ func (s *clientService) GetActiveClient(ctx context.Context, clientID string) (*
 
 	if client == nil {
 		var m model.AuthClient
-		c, err := m.FindByClientId(s.db, clientID)
+		c, err := m.FindByClientId(s.db.WithContext(ctx), clientID)
 		if err != nil {
 			if errors.Is(err, gorm.ErrRecordNotFound) {
-				return nil, fmt.Errorf("客户端不存在")
+				return nil, fmt.Errorf("%w: 客户端不存在", ErrInvalidSession)
 			}
 			return nil, fmt.Errorf("查询客户端失败: %w", err)
 		}
@@ -84,7 +84,7 @@ func (s *clientService) GetActiveClient(ctx context.Context, clientID string) (*
 	}
 
 	if !client.IsActive() {
-		return nil, fmt.Errorf("客户端已停用")
+		return nil, fmt.Errorf("%w: 客户端已停用", ErrInvalidSession)
 	}
 	return client, nil
 }

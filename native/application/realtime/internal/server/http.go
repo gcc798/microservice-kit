@@ -59,7 +59,8 @@ func authenticatedWebSocketHandler(security iamv1.API, tokenHeader string, handl
 		}
 		claims, err := security.ValidateAccessToken(c.Request().Context(), token)
 		if err != nil {
-			return c.JSON(http.StatusUnauthorized, map[string]string{"error": "未登录或登录已失效"})
+			code, msg := iamv1.HTTPError(err)
+			return c.JSON(code, map[string]string{"error": msg})
 		}
 		clientID := c.Request().Header.Get("clientid")
 		if clientID == "" {

@@ -56,7 +56,7 @@ type CreateRoleRequest struct {
 	RoleName  string `json:"roleName" binding:"required" msg:"角色名称不能为空" example:"用户管理员"`       // 角色名称
 	Sort      int64  `json:"sort" example:"1"`                                                 // 显示顺序
 	Status    int32  `json:"status" example:"0"`                                               // 状态：0正常 1停用
-	DataScope int32  `json:"dataScope" example:"2"`                                            // 数据范围：1全部 2自定义 3本组织 4本组织及以下 5仅本人
+	DataScope int32  `json:"dataScope" example:"5"`                                            // 数据范围：1全部 3本组织 4本组织及以下 5仅本人
 	Remark    string `json:"remark" example:"负责用户管理"`                                          // 备注
 }
 
@@ -66,7 +66,7 @@ type UpdateRoleRequest struct {
 	RoleName  string `json:"roleName" binding:"required" msg:"角色名称不能为空" example:"用户管理员"` // 角色名称
 	Sort      int64  `json:"sort" example:"1"`                                           // 显示顺序
 	Status    int32  `json:"status" example:"0"`                                         // 状态：0正常 1停用
-	DataScope int32  `json:"dataScope" example:"2"`                                      // 数据范围
+	DataScope int32  `json:"dataScope" example:"5"`                                      // 数据范围
 	Remark    string `json:"remark" example:"负责用户管理"`                                    // 备注
 }
 
